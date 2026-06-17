@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КП — {{ proposal.organization.name }}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f1f5f9; font-family: 'Space Grotesk', 'Segoe UI', Arial, sans-serif; }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 100;
+    background: #0f172a; color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 24px; gap: 16px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.35);
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .t-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 8px; background: #1e293b;
+    color: #cbd5e1; text-decoration: none; font-size: .85rem; font-weight: 600;
+    white-space: nowrap; border: 1px solid #334155;
+  }
+  .t-back:hover { background: #334155; color: #fff; }
+  .t-info { min-width: 0; }
+  .t-company { font-weight: 700; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-meta { font-size: .78rem; color: #94a3b8; margin-top: 2px; }
+  .badge-draft { background: #f59e0b; color: #fff; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 700; }
+  .badge-sent  { background: #10b981; color: #fff; padding: 3px 10px; border-radius: 20px; font-size: .75rem; font-weight: 700; }
+
+  .toolbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .t-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 8px; font-size: .85rem; font-weight: 600;
+    cursor: pointer; border: none; text-decoration: none; white-space: nowrap;
+  }
+  .t-print { background: #1e40af; color: #fff; }
+  .t-print:hover { background: #1e3a8a; color: #fff; }
+  .t-send  { background: #10b981; color: #fff; }
+  .t-send:hover  { background: #059669; color: #fff; }
+  .t-sent  { background: #1e293b; color: #64748b; cursor: default; }
+  .t-no-email { color: #f87171; font-size: .82rem; }
+
+  .kp-wrap { max-width: 840px; margin: 28px auto 60px; box-shadow: 0 8px 40px rgba(0,0,0,.15); border-radius: 4px; overflow: hidden; }
+
+  @media print {
+    .toolbar { display: none !important; }
+    body { background: #fff; }
+    .kp-wrap { margin: 0; box-shadow: none; max-width: 100%; border-radius: 0; }
+  }
+  @media (max-width: 600px) {
+    .toolbar { padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+    .t-info .t-company { font-size: .85rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="toolbar-left">
+    <a href="{{ url_for('proposals') }}" class="t-back">
+      <i class="bi bi-arrow-left"></i> КП
+    </a>
+    <div class="t-info">
+      <div class="t-company">{{ proposal.organization.name }}</div>
+      <div class="t-meta">
+        Создано: {{ proposal.created_at.strftime('%d.%m.%Y %H:%M') }}
+        {% if proposal.sent_at %} · Отправлено: {{ proposal.sent_at.strftime('%d.%m.%Y') }}{% endif %}
+      </div>
+    </div>
+    {% if proposal.status == 'sent' %}
+    <span class="badge-sent"><i class="bi bi-check-lg"></i> Отправлено</span>
+    {% else %}
+    <span class="badge-draft">Черновик</span>
+    {% endif %}
+  </div>
+
+  <div class="toolbar-right">
+    <button class="t-btn t-print" onclick="window.print()">
+      <i class="bi bi-printer"></i> Печать / PDF
+    </button>
+
+    {% if proposal.organization.email %}
+      {% if proposal.status != 'sent' %}
+      <form method="POST" action="{{ url_for('proposal_send', proposal_id=proposal.id) }}" style="display:inline">
+        <button type="submit" class="t-btn t-send"
+                onclick="return confirm('Отправить КП на {{ proposal.organization.email }}?')">
+          <i class="bi bi-send"></i> Отправить · {{ proposal.organization.email }}
+        </button>
+      </form>
+      {% else %}
+      <span class="t-btn t-sent"><i class="bi bi-check2-circle"></i> Уже отправлено</span>
+      {% endif %}
+    {% else %}
+    <span class="t-no-email"><i class="bi bi-exclamation-circle"></i> Нет email у компании</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="kp-wrap">
+  {{ proposal.html_content | safe }}
+</div>
+
+</body>
+</html>

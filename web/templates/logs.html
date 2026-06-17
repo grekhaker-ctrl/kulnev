@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Логи отправки — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}Логи отправки{% endblock %}
+{% block topbar_actions %}
+<form method="POST" action="{{ url_for('clear_logs') }}"
+      onsubmit="return confirm('Удалить все логи отправки?')">
+    <button type="submit" class="btn btn-outline-danger btn-sm">
+        <i class="bi bi-trash3"></i> Очистить логи
+    </button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="filter-bar">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label">С даты</label>
+            <input type="date" name="date_from" class="form-control" value="{{ request.args.get('date_from','') }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">По дату</label>
+            <input type="date" name="date_to" class="form-control" value="{{ request.args.get('date_to','') }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Результат</label>
+            <select name="result" class="form-select">
+                <option value="">Все</option>
+                <option value="success" {% if request.args.get('result')=='success' %}selected{% endif %}>Успех</option>
+                <option value="failed"  {% if request.args.get('result')=='failed'  %}selected{% endif %}>Ошибка</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Тип письма</label>
+            <select name="send_type" class="form-select">
+                <option value="">Все типы</option>
+                <option value="initial"     {% if request.args.get('send_type')=='initial'     %}selected{% endif %}>Первое</option>
+                <option value="followup_7"  {% if request.args.get('send_type')=='followup_7'  %}selected{% endif %}>Follow-up 7д</option>
+                <option value="followup_30" {% if request.args.get('send_type')=='followup_30' %}selected{% endif %}>Follow-up 30д</option>
+                <option value="kp"          {% if request.args.get('send_type')=='kp'          %}selected{% endif %}>КП</option>
+                <option value="manual"      {% if request.args.get('send_type')=='manual'      %}selected{% endif %}>Ручная</option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-funnel-fill me-1"></i>Применить</button>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('logs') }}" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    {% if logs %}
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Дата и время</th>
+                    <th>Компания</th>
+                    <th>Тип</th>
+                    <th>Результат</th>
+                    <th>Подробности</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr style="animation:fadeUp .28s {{ loop.index * 0.025 }}s both">
+                    <td class="mono" style="font-size:.8rem;white-space:nowrap;color:var(--t2)">
+                        {{ log.sent_at.strftime('%d.%m.%Y') }}
+                        <div style="font-size:.72rem;color:var(--t3)">{{ log.sent_at.strftime('%H:%M:%S') }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-600" style="font-size:.85rem">{{ log.organization.name }}</div>
+                        <div style="font-size:.74rem;color:var(--t3)">{{ log.organization.email or '—' }}</div>
+                    </td>
+                    <td>
+                        {% if log.send_type == 'initial' %}
+                        <span class="log-type lt-initial"><i class="bi bi-send"></i> Первое</span>
+                        {% elif log.send_type == 'followup_7' %}
+                        <span class="log-type lt-f7"><i class="bi bi-clock-history"></i> Follow-up 7д</span>
+                        {% elif log.send_type == 'followup_30' %}
+                        <span class="log-type lt-f30"><i class="bi bi-calendar-check"></i> Follow-up 30д</span>
+                        {% elif log.send_type == 'kp' %}
+                        <span class="log-type lt-kp"><i class="bi bi-file-earmark-text"></i> КП</span>
+                        {% else %}
+                        <span class="log-type lt-manual"><i class="bi bi-hand-index"></i> {{ log.send_type }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if log.result == 'success' %}
+                        <span class="log-result lr-ok"><i class="bi bi-check2-circle"></i> Успех</span>
+                        {% else %}
+                        <span class="log-result lr-fail"><i class="bi bi-x-circle"></i> Ошибка</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size:.77rem;color:var(--t3);max-width:280px">
+                        {{ log.error_message or '—' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="px-4 py-2" style="font-size:.76rem;color:var(--t3);border-top:1px solid var(--border-s);background:var(--surface2)">
+        Записей: <strong class="mono" style="color:var(--t1)">{{ logs|length }}</strong>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-journal-text"></i></div>
+        <h5>Логов нет</h5>
+        <p>После отправки писем здесь появится история</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.log-type, .log-result {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: .71rem; font-weight: 600; padding: 3px 8px; border-radius: 7px;
+    white-space: nowrap;
+}
+.lt-initial { background: var(--brand-pale);  color: var(--brand-d); border: 1px solid var(--brand-xl); }
+.lt-f7      { background: var(--yellow-l);    color: var(--yellow-txt); border: 1px solid #fde68a; }
+.lt-f30     { background: var(--green-l);     color: var(--green-txt);  border: 1px solid #a7f3d0; }
+.lt-kp      { background: #ede9fe;            color: #5b21b6; border: 1px solid #ddd6fe; }
+.lt-manual  { background: var(--ink-100);     color: var(--t2); border: 1px solid var(--border); }
+.lr-ok      { background: var(--green-l);     color: var(--green-txt);  border: 1px solid #a7f3d0; }
+.lr-fail    { background: var(--red-l);       color: var(--red-txt);    border: 1px solid #fecaca; }
+.table th { font-size: .71rem; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
+.table td { vertical-align: middle; }
+</style>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Коммерческие предложения — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}КП{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('auto_search') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-robot"></i> Найти компании
+</a>
+<form method="POST" action="{{ url_for('generate_proposals_bulk') }}" style="display:inline">
+    <button type="submit" class="btn btn-primary btn-sm"
+            onclick="return confirm('Создать КП для всех компаний без КП?')">
+        <i class="bi bi-magic"></i> Создать для всех
+    </button>
+</form>
+{% endblock %}
+
+{% block content %}
+<!-- Статистика -->
+<div class="row g-3 mb-3 stagger">
+    <div class="col-6 col-md-3">
+        <div class="stat-card s-blue card-hover">
+            <div class="stat-icon s-blue"><i class="bi bi-file-earmark-text-fill"></i></div>
+            <div class="stat-info"><h3 class="counter">{{ stats.total }}</h3><p>Всего КП</p></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card s-orange card-hover">
+            <div class="stat-icon s-orange"><i class="bi bi-pencil-square"></i></div>
+            <div class="stat-info"><h3 class="counter">{{ stats.draft }}</h3><p>Черновиков</p></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card s-green card-hover">
+            <div class="stat-icon s-green"><i class="bi bi-send-check-fill"></i></div>
+            <div class="stat-info"><h3 class="counter">{{ stats.sent }}</h3><p>Отправлено</p></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card s-purple card-hover">
+            <div class="stat-icon s-purple"><i class="bi bi-hourglass-split"></i></div>
+            <div class="stat-info"><h3 class="counter">{{ stats.no_kp }}</h3><p>Без КП</p></div>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="filter-bar">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Статус</label>
+            <select class="form-select" name="status">
+                <option value="">Все статусы</option>
+                <option value="draft" {% if request.args.get('status')=='draft' %}selected{% endif %}>Черновик</option>
+                <option value="sent"  {% if request.args.get('status')=='sent'  %}selected{% endif %}>Отправлено</option>
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label">Поиск по компании</label>
+            <input type="text" class="form-control" name="search"
+                   value="{{ request.args.get('search','') }}" placeholder="Название компании...">
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Найти</button>
+        </div>
+        <div class="col-auto">
+            <a href="{{ url_for('proposals') }}" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Список КП -->
+{% if proposals %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Компания</th>
+                    <th>Email</th>
+                    <th>Отрасль</th>
+                    <th>Статус</th>
+                    <th>Создано</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in proposals %}
+                <tr style="animation:fadeUp .25s {{ loop.index * 0.025 }}s both">
+                    <td>
+                        <div class="fw-600" style="font-size:.86rem">{{ p.organization.name }}</div>
+                        <div class="text-muted" style="font-size:.75rem">{{ p.organization.city or '' }}</div>
+                    </td>
+                    <td>
+                        {% if p.organization.email %}
+                        <a href="mailto:{{ p.organization.email }}" class="text-decoration-none" style="font-size:.84rem;color:var(--brand-d)">
+                            <i class="bi bi-envelope me-1"></i>{{ p.organization.email }}
+                        </a>
+                        {% else %}
+                        <span class="text-muted small"><i class="bi bi-dash"></i> нет email</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.organization.industry %}
+                        <span class="badge" style="background:var(--brand-pale);color:var(--brand-d);border:1px solid var(--brand-xl);font-size:.71rem">
+                            {{ p.organization.industry.name }}
+                        </span>
+                        {% else %}<span class="text-muted small">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if p.status == 'sent' %}
+                        <span class="kp-badge kp-sent"><i class="bi bi-check2-circle"></i> Отправлено</span>
+                        {% if p.sent_at %}
+                        <div style="font-size:.72rem;color:var(--t3);margin-top:2px">{{ p.sent_at.strftime('%d.%m.%Y') }}</div>
+                        {% endif %}
+                        {% else %}
+                        <span class="kp-badge kp-draft"><i class="bi bi-pencil"></i> Черновик</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted mono" style="font-size:.82rem">
+                        {{ p.created_at.strftime('%d.%m.%Y') }}
+                    </td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a href="{{ url_for('proposal_view', proposal_id=p.id) }}"
+                               class="btn btn-sm btn-outline-primary" target="_blank" title="Просмотр КП">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            {% if p.organization.email and p.status != 'sent' %}
+                            <form method="POST" action="{{ url_for('proposal_send', proposal_id=p.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-sm btn-success" title="Отправить"
+                                        onclick="return confirm('Отправить КП на {{ p.organization.email }}?')">
+                                    <i class="bi bi-send"></i>
+                                </button>
+                            </form>
+                            {% elif p.status == 'sent' %}
+                            <button class="btn btn-sm btn-outline-secondary" disabled title="Уже отправлено">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                            {% endif %}
+                            <form method="POST" action="{{ url_for('proposal_delete', proposal_id=p.id) }}" style="display:inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить"
+                                        onclick="return confirm('Удалить КП?')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="px-4 py-2" style="font-size:.76rem;color:var(--t3);border-top:1px solid var(--border-s);background:var(--surface2)">
+        Показано: <strong style="color:var(--t1)">{{ proposals|length }}</strong> КП
+    </div>
+</div>
+
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-file-earmark-richtext"></i></div>
+        <h5>Нет коммерческих предложений</h5>
+        <p>Найдите компании и создайте для них персональные КП</p>
+        <div class="d-flex gap-2 justify-content-center mt-3">
+            <a href="{{ url_for('auto_search') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-robot"></i> Автопоиск компаний
+            </a>
+            <a href="{{ url_for('organizations') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-buildings"></i> Компании в базе
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.kp-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: .71rem; font-weight: 700; padding: 3px 9px; border-radius: 7px;
+}
+.kp-sent  { background: var(--green-l); color: var(--green-txt); border: 1px solid #a7f3d0; }
+.kp-draft { background: var(--yellow-l); color: var(--yellow-txt); border: 1px solid #fde68a; }
+.table th { font-size: .72rem; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
+.table td { vertical-align: middle; }
+</style>
+{% endblock %}

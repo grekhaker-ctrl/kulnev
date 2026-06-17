@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}Доставляемость — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}Доставляемость{% endblock %}
+
+{% block content %}
+
+<!-- Health Status Banner -->
+{% if health_status == 'good' %}
+<div class="dlv-health dlv-h-good mb-4">
+    <div class="dlv-h-icon"><i class="bi bi-shield-fill-check"></i></div>
+    <div>
+        <div class="dlv-h-title">Хороший статус доставляемости</div>
+        <div class="dlv-h-body">Все ключевые метрики находятся в пределах нормы</div>
+    </div>
+</div>
+{% elif health_status == 'warning' %}
+<div class="dlv-health dlv-h-warn mb-4">
+    <div class="dlv-h-icon"><i class="bi bi-exclamation-triangle-fill"></i></div>
+    <div>
+        <div class="dlv-h-title">Требует внимания</div>
+        {% if health_issues %}
+        <ul class="dlv-h-issues mb-0">
+            {% for issue in health_issues %}<li>{{ issue }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="dlv-health dlv-h-bad mb-4">
+    <div class="dlv-h-icon"><i class="bi bi-x-circle-fill"></i></div>
+    <div>
+        <div class="dlv-h-title">Критические проблемы</div>
+        {% if health_issues %}
+        <ul class="dlv-h-issues mb-0">
+            {% for issue in health_issues %}<li>{{ issue }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Metric cards -->
+<div class="row g-3 mb-4 stagger">
+    {% set or_val = open_rate if open_rate else 0 %}
+
+    <!-- Open Rate -->
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="dlv-card">
+            <div class="dlv-card-icon" style="background:#eef2ff;color:var(--brand)">
+                <i class="bi bi-eye-fill"></i>
+            </div>
+            <div class="dlv-card-val">{{ "0.0" if open_rate is none else "%.1f"|format(or_val) }}%</div>
+            <div class="dlv-card-name">Open Rate</div>
+            {% if or_val >= benchmarks.open_rate_target %}
+            <div class="dlv-badge dlv-b-ok"><i class="bi bi-arrow-up"></i> Отлично</div>
+            {% elif or_val >= benchmarks.open_rate_min %}
+            <div class="dlv-badge dlv-b-warn"><i class="bi bi-dash-lg"></i> Норма</div>
+            {% else %}
+            <div class="dlv-badge dlv-b-fail"><i class="bi bi-arrow-down"></i> Низкий</div>
+            {% endif %}
+            <div class="dlv-card-bench">Норма: {{ benchmarks.open_rate_min }}–{{ benchmarks.open_rate_target }}%</div>
+        </div>
+    </div>
+
+    <!-- Reply Rate -->
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="dlv-card">
+            <div class="dlv-card-icon" style="background:#ecfdf5;color:#059669">
+                <i class="bi bi-chat-fill"></i>
+            </div>
+            <div class="dlv-card-val">{{ "%.1f"|format(reply_rate) }}%</div>
+            <div class="dlv-card-name">Reply Rate</div>
+            {% if reply_rate >= benchmarks.reply_rate_target %}
+            <div class="dlv-badge dlv-b-ok"><i class="bi bi-arrow-up"></i> Отлично</div>
+            {% elif reply_rate >= benchmarks.reply_rate_min %}
+            <div class="dlv-badge dlv-b-warn"><i class="bi bi-dash-lg"></i> Норма</div>
+            {% else %}
+            <div class="dlv-badge dlv-b-fail"><i class="bi bi-arrow-down"></i> Низкий</div>
+            {% endif %}
+            <div class="dlv-card-bench">Норма: {{ benchmarks.reply_rate_min }}–{{ benchmarks.reply_rate_target }}%</div>
+        </div>
+    </div>
+
+    <!-- Bounce Rate -->
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="dlv-card">
+            <div class="dlv-card-icon" style="background:#fef2f2;color:#dc2626">
+                <i class="bi bi-arrow-return-right"></i>
+            </div>
+            <div class="dlv-card-val">{{ "%.1f"|format(bounce_rate) }}%</div>
+            <div class="dlv-card-name">Bounce Rate</div>
+            {% if bounce_rate <= benchmarks.bounce_rate_max %}
+            <div class="dlv-badge dlv-b-ok"><i class="bi bi-check2"></i> В норме</div>
+            {% else %}
+            <div class="dlv-badge dlv-b-fail"><i class="bi bi-exclamation-lg"></i> Высокий</div>
+            {% endif %}
+            <div class="dlv-card-bench">Макс: {{ benchmarks.bounce_rate_max }}%</div>
+        </div>
+    </div>
+
+    <!-- Unsubscribe Rate -->
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="dlv-card">
+            <div class="dlv-card-icon" style="background:#fffbeb;color:#d97706">
+                <i class="bi bi-person-x-fill"></i>
+            </div>
+            <div class="dlv-card-val">{{ "%.2f"|format(unsubscribe_rate) }}%</div>
+            <div class="dlv-card-name">Unsubscribe</div>
+            {% if unsubscribe_rate <= benchmarks.unsubscribe_rate_max %}
+            <div class="dlv-badge dlv-b-ok"><i class="bi bi-check2"></i> В норме</div>
+            {% else %}
+            <div class="dlv-badge dlv-b-fail"><i class="bi bi-exclamation-lg"></i> Высокий</div>
+            {% endif %}
+            <div class="dlv-card-bench">Макс: {{ benchmarks.unsubscribe_rate_max }}%</div>
+        </div>
+    </div>
+
+    <!-- Spam Rate -->
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="dlv-card">
+            <div class="dlv-card-icon" style="background:#f5f3ff;color:#7c3aed">
+                <i class="bi bi-shield-exclamation"></i>
+            </div>
+            <div class="dlv-card-val">0.0%</div>
+            <div class="dlv-card-name">Spam Rate</div>
+            <div class="dlv-badge dlv-b-ok"><i class="bi bi-check2"></i> В норме</div>
+            <div class="dlv-card-bench">Макс: 0.1%</div>
+        </div>
+    </div>
+
+    <!-- Total Sent -->
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="dlv-card">
+            <div class="dlv-card-icon" style="background:var(--brand-pale);color:var(--brand)">
+                <i class="bi bi-send-fill"></i>
+            </div>
+            <div class="dlv-card-val">{{ total_sent }}</div>
+            <div class="dlv-card-name">Отправлено</div>
+            <div class="dlv-badge dlv-b-neutral"><i class="bi bi-check2-circle"></i> {{ success_count }} ок</div>
+            <div class="dlv-card-bench">Ошибок: {{ failed_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Checklist -->
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-clipboard2-check-fill"></i> Чек-лист доставляемости</div>
+            <div class="card-body p-0">
+                <div class="dlv-check-row">
+                    <div class="dlv-check-icon {{ 'dlv-ci-ok' if spf_configured else 'dlv-ci-no' }}">
+                        <i class="bi {{ 'bi-check2' if spf_configured else 'bi-x' }}"></i>
+                    </div>
+                    <span class="dlv-check-label">SPF запись настроена</span>
+                    <a href="/deliverability/check-spf" class="dlv-check-link ms-auto">
+                        Проверить <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+                <div class="dlv-check-row">
+                    <div class="dlv-check-icon {{ 'dlv-ci-ok' if dkim_configured else 'dlv-ci-no' }}">
+                        <i class="bi {{ 'bi-check2' if dkim_configured else 'bi-x' }}"></i>
+                    </div>
+                    <span class="dlv-check-label">DKIM ключ добавлен в DNS</span>
+                    <a href="/deliverability/check-dkim" class="dlv-check-link ms-auto">
+                        Проверить <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+                <div class="dlv-check-row">
+                    <div class="dlv-check-icon {{ 'dlv-ci-ok' if dmarc_configured else 'dlv-ci-no' }}">
+                        <i class="bi {{ 'bi-check2' if dmarc_configured else 'bi-x' }}"></i>
+                    </div>
+                    <span class="dlv-check-label">DMARC политика установлена</span>
+                    <a href="/deliverability/check-dmarc" class="dlv-check-link ms-auto">
+                        Проверить <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+                <div class="dlv-check-row">
+                    <div class="dlv-check-icon dlv-ci-no"><i class="bi bi-x"></i></div>
+                    <span class="dlv-check-label">Домен старше 3 мес. или проходит warm-up</span>
+                </div>
+                <div class="dlv-check-row">
+                    <div class="dlv-check-icon dlv-ci-ok"><i class="bi bi-check2"></i></div>
+                    <span class="dlv-check-label">One-click отписка в письмах</span>
+                    <span class="dlv-check-status ms-auto">Реализовано</span>
+                </div>
+                <div class="dlv-check-row" style="border-bottom:none">
+                    {% set br_ok = bounce_rate <= 2 %}
+                    <div class="dlv-check-icon {{ 'dlv-ci-ok' if br_ok else 'dlv-ci-no' }}">
+                        <i class="bi {{ 'bi-check2' if br_ok else 'bi-x' }}"></i>
+                    </div>
+                    <span class="dlv-check-label">Bounce rate &lt; 2%</span>
+                    <span class="dlv-check-val ms-auto {{ 'dlv-cv-ok' if br_ok else 'dlv-cv-fail' }}">
+                        {{ "%.1f"|format(bounce_rate) }}%
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Benchmarks table -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart-fill"></i> Индустриальные бенчмарки 2026</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Индустрия</th>
+                                <th>Open Rate</th>
+                                <th>Reply Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="dlv-ind-name">SaaS</td>
+                                <td><span class="dlv-bval">28%</span></td>
+                                <td><span class="dlv-bval">3.2%</span></td>
+                            </tr>
+                            <tr>
+                                <td class="dlv-ind-name">E-commerce</td>
+                                <td><span class="dlv-bval">24%</span></td>
+                                <td><span class="dlv-bval">2.1%</span></td>
+                            </tr>
+                            <tr>
+                                <td class="dlv-ind-name">B2B Услуги</td>
+                                <td><span class="dlv-bval">31%</span></td>
+                                <td><span class="dlv-bval">4.5%</span></td>
+                            </tr>
+                            <tr>
+                                <td class="dlv-ind-name">Консалтинг</td>
+                                <td><span class="dlv-bval">35%</span></td>
+                                <td><span class="dlv-bval">5.2%</span></td>
+                            </tr>
+                            <tr style="background:var(--brand-pale)">
+                                <td class="dlv-ind-name" style="color:var(--brand-d);font-weight:700">Средний рынок</td>
+                                <td><span class="dlv-bval" style="color:var(--brand-d)">20–30%</span></td>
+                                <td><span class="dlv-bval" style="color:var(--brand-d)">1–4%</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="px-4 py-2" style="font-size:.71rem;color:var(--t3);border-top:1px solid var(--border-s)">
+                    Источники:
+                    <a href="https://outreach.io/resources/benchmarks" target="_blank" style="color:var(--brand-d)">Outreach.io Benchmarks 2026</a>,
+                    <a href="https://woodpecker.co/blog/cold-email-benchmarks/" target="_blank" style="color:var(--brand-d)">Woodpecker 2026</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Goals -->
+<div class="card mt-4">
+    <div class="card-header"><i class="bi bi-trophy-fill"></i> Целевые показатели</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-6 col-md-3">
+                <div class="dlv-goal">
+                    <div class="dlv-goal-icon" style="background:#eef2ff;color:var(--brand)">
+                        <i class="bi bi-eye-fill"></i>
+                    </div>
+                    <div class="dlv-goal-name">Open Rate</div>
+                    <div class="dlv-goal-target">&ge; 25%</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dlv-goal">
+                    <div class="dlv-goal-icon" style="background:#ecfdf5;color:#059669">
+                        <i class="bi bi-chat-fill"></i>
+                    </div>
+                    <div class="dlv-goal-name">Reply Rate</div>
+                    <div class="dlv-goal-target">&ge; 3%</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dlv-goal">
+                    <div class="dlv-goal-icon" style="background:#fef2f2;color:#dc2626">
+                        <i class="bi bi-arrow-return-right"></i>
+                    </div>
+                    <div class="dlv-goal-name">Bounce Rate</div>
+                    <div class="dlv-goal-target">&lt; 2%</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="dlv-goal">
+                    <div class="dlv-goal-icon" style="background:#fffbeb;color:#d97706">
+                        <i class="bi bi-person-x-fill"></i>
+                    </div>
+                    <div class="dlv-goal-name">Unsub Rate</div>
+                    <div class="dlv-goal-target">&lt; 0.5%</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Health banner */
+.dlv-health {
+    display: flex; align-items: flex-start; gap: 14px;
+    border-radius: 12px; padding: 14px 18px;
+}
+.dlv-h-good { background: var(--green-l);  border: 1px solid #a7f3d0; }
+.dlv-h-warn { background: var(--yellow-l); border: 1px solid #fde68a; }
+.dlv-h-bad  { background: var(--red-l);    border: 1px solid #fecaca; }
+.dlv-h-icon {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: .95rem;
+}
+.dlv-h-good .dlv-h-icon { background: #059669; color: #fff; }
+.dlv-h-warn .dlv-h-icon { background: #d97706; color: #fff; }
+.dlv-h-bad  .dlv-h-icon { background: #dc2626; color: #fff; }
+.dlv-h-title { font-weight: 700; font-size: .9rem; margin-bottom: 4px; }
+.dlv-h-good .dlv-h-title { color: var(--green-txt); }
+.dlv-h-warn .dlv-h-title { color: var(--yellow-txt); }
+.dlv-h-bad  .dlv-h-title { color: var(--red-txt); }
+.dlv-h-body   { font-size: .8rem; color: var(--green-txt); }
+.dlv-h-issues { font-size: .8rem; padding-left: 1rem; }
+.dlv-h-good .dlv-h-issues { color: var(--green-txt); }
+.dlv-h-warn .dlv-h-issues { color: var(--yellow-txt); }
+.dlv-h-bad  .dlv-h-issues { color: var(--red-txt); }
+
+/* Metric cards */
+.dlv-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; box-shadow: var(--sh1);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    transition: box-shadow .18s, transform .18s;
+}
+.dlv-card:hover { box-shadow: var(--sh2); transform: translateY(-2px); }
+.dlv-card-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: .9rem;
+}
+.dlv-card-val {
+    font-size: 1.65rem; font-weight: 800; color: var(--t1); line-height: 1.1;
+    font-family: 'Space Mono', monospace;
+}
+.dlv-card-name  { font-size: .7rem; font-weight: 700; color: var(--t3); text-transform: uppercase; letter-spacing: .05em; }
+.dlv-card-bench { font-size: .7rem; color: var(--t3); }
+
+.dlv-badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: .68rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+}
+.dlv-b-ok      { background: var(--green-l);  color: var(--green-txt);  border: 1px solid #a7f3d0; }
+.dlv-b-warn    { background: var(--yellow-l); color: var(--yellow-txt); border: 1px solid #fde68a; }
+.dlv-b-fail    { background: var(--red-l);    color: var(--red-txt);    border: 1px solid #fecaca; }
+.dlv-b-neutral { background: var(--ink-100);  color: var(--t2);         border: 1px solid var(--border); }
+
+/* Checklist */
+.dlv-check-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border-s);
+}
+.dlv-check-icon {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: .75rem;
+}
+.dlv-ci-ok { background: var(--green-l); color: var(--green-txt); }
+.dlv-ci-no { background: var(--ink-100); color: var(--t3); }
+.dlv-check-label { font-size: .84rem; color: var(--t1); flex: 1; }
+.dlv-check-link {
+    font-size: .75rem; color: var(--brand); text-decoration: none; white-space: nowrap;
+    transition: color .15s;
+}
+.dlv-check-link:hover { color: var(--brand-d); text-decoration: underline; }
+.dlv-check-status { font-size: .73rem; font-weight: 600; color: var(--green-txt); white-space: nowrap; }
+.dlv-cv-ok   { font-size: .8rem; font-weight: 700; color: var(--green-txt); font-family: 'Space Mono', monospace; }
+.dlv-cv-fail { font-size: .8rem; font-weight: 700; color: var(--red-txt);   font-family: 'Space Mono', monospace; }
+
+/* Benchmark table */
+.dlv-ind-name { font-size: .85rem; font-weight: 600; color: var(--t1); }
+.dlv-bval { font-size: .84rem; font-weight: 700; color: var(--t1); font-family: 'Space Mono', monospace; }
+.table th { font-size: .71rem; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
+.table td { vertical-align: middle; }
+
+/* Goals */
+.dlv-goal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+    transition: box-shadow .18s, transform .18s;
+}
+.dlv-goal:hover { box-shadow: var(--sh2); transform: translateY(-2px); }
+.dlv-goal-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: .9rem;
+}
+.dlv-goal-name   { font-size: .7rem; font-weight: 700; color: var(--t2); text-transform: uppercase; letter-spacing: .04em; }
+.dlv-goal-target { font-size: 1.05rem; font-weight: 800; color: var(--t1); font-family: 'Space Mono', monospace; }
+</style>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Шаблоны писем — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}Шаблоны писем{% endblock %}
+{% block topbar_actions %}
+<form method="POST" action="{{ url_for('reset_templates') }}" style="display:inline">
+    <button type="submit" class="btn btn-outline-secondary btn-sm"
+            onclick="return confirm('Восстановить стандартные шаблоны? Ваши изменения будут утеряны.')">
+        <i class="bi bi-arrow-counterclockwise"></i> Сбросить
+    </button>
+</form>
+{% endblock %}
+
+{% block content %}
+
+<div class="tmpl-tip mb-4">
+    <div class="tmpl-tip-icon"><i class="bi bi-magic"></i></div>
+    <div>
+        <div class="tmpl-tip-title">Умная автоподстановка</div>
+        <div class="tmpl-tip-body">Пишите письмо как обычно — при отправке бот сам вставит название организации, ваше имя, телефон и другие данные.</div>
+    </div>
+</div>
+
+<!-- Карточки шаблонов -->
+<div class="row g-4 stagger">
+    {% set meta = {
+        'initial':     ('bi-send-fill',        'var(--brand)',      '#eef2ff', 'Первое письмо',          'Отправляется когда компания найдена и ещё не получала писем'),
+        'followup_7':  ('bi-clock-history',    '#d97706',           '#fffbeb', 'Напоминание · 7 дней',   'Если компания не ответила на первое письмо'),
+        'followup_30': ('bi-envelope-check-fill','#059669',         '#ecfdf5', 'Финальное письмо · 30д', 'Последнее письмо если нет ответа — вежливое завершение'),
+    } %}
+    {% for tmpl in templates %}
+    {% set icon, color, bg, label, hint = meta.get(tmpl.name, ('bi-file-text','#64748b','#f8fafc',tmpl.name,'')) %}
+    <div class="col-lg-4">
+        <div class="tmpl-card h-100">
+            <div class="tmpl-card-accent" style="background:{{ color }}"></div>
+            <div class="tmpl-card-body">
+                <!-- Header -->
+                <div class="tmpl-card-header">
+                    <div class="tmpl-icon" style="background:{{ bg }};color:{{ color }}">
+                        <i class="bi {{ icon }}"></i>
+                    </div>
+                    <div>
+                        <div class="tmpl-label">{{ label }}</div>
+                        <div class="tmpl-hint">{{ hint }}</div>
+                    </div>
+                </div>
+                <!-- Subject -->
+                <div class="tmpl-section">
+                    <div class="tmpl-section-label">Тема письма</div>
+                    <div class="tmpl-subject">{{ tmpl.subject }}</div>
+                </div>
+                <!-- Body preview -->
+                <div class="tmpl-section" style="flex:1">
+                    <div class="tmpl-section-label">Текст письма</div>
+                    <div class="tmpl-preview">
+                        {{ tmpl.body_html | striptags | truncate(200) }}
+                        <div class="tmpl-preview-fade"></div>
+                    </div>
+                </div>
+                <!-- Button -->
+                <a href="{{ url_for('edit_template', tmpl_id=tmpl.id) }}" class="btn btn-primary w-100 mt-auto">
+                    <i class="bi bi-pencil-square me-1"></i>Редактировать
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Переменные -->
+<div class="card mt-4">
+    <div class="card-header"><i class="bi bi-braces"></i>Доступные переменные</div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="var-group-title">Данные компании-получателя</div>
+                <div class="d-flex flex-column gap-2 mt-2">
+                    {% for label, code in [('Название компании', '{org_name}'), ('Город', '{city}'), ('Регион', '{region}')] %}
+                    <div class="var-row">
+                        <span class="var-label">{{ label }}</span>
+                        <code class="var-code">{{ code }}</code>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="var-group-title">Ваши данные (из настроек)</div>
+                <div class="d-flex flex-column gap-2 mt-2">
+                    {% for label, code in [('Ваше имя', '{my_name}'), ('Должность', '{my_position}'), ('Телефон', '{my_phone}'), ('Сайт', '{my_site}')] %}
+                    <div class="var-row">
+                        <span class="var-label">{{ label }}</span>
+                        <code class="var-code">{{ code }}</code>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="var-tip mt-3">
+            <i class="bi bi-lightbulb-fill me-1"></i>
+            Вставьте код прямо в текст письма — например, напишите <code>{org_name}</code> чтобы подставить название компании.
+        </div>
+    </div>
+</div>
+
+<style>
+/* Tip banner */
+.tmpl-tip {
+    display: flex; align-items: flex-start; gap: 14px;
+    background: var(--brand-pale); border: 1px solid var(--brand-xl);
+    border-radius: 12px; padding: 14px 18px;
+}
+.tmpl-tip-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--brand); color: #fff; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .95rem; box-shadow: 0 3px 10px rgba(99,102,241,.3);
+}
+.tmpl-tip-title { font-weight: 700; font-size: .87rem; color: var(--brand-d); margin-bottom: 3px; }
+.tmpl-tip-body  { font-size: .8rem; color: var(--t2); }
+
+/* Template cards */
+.tmpl-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: var(--sh1);
+    display: flex; flex-direction: column;
+    transition: box-shadow .18s, transform .18s;
+}
+.tmpl-card:hover { box-shadow: var(--sh2); transform: translateY(-2px); }
+.tmpl-card-accent { height: 4px; }
+.tmpl-card-body   { padding: 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.tmpl-card-header { display: flex; align-items: flex-start; gap: 12px; }
+.tmpl-icon {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.05rem; flex-shrink: 0;
+}
+.tmpl-label { font-weight: 700; font-size: .9rem; color: var(--t1); margin-bottom: 2px; }
+.tmpl-hint  { font-size: .75rem; color: var(--t3); line-height: 1.4; }
+.tmpl-section-label {
+    font-size: .68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--t3); margin-bottom: 4px;
+}
+.tmpl-subject {
+    font-size: .87rem; color: var(--brand-d); font-weight: 600; line-height: 1.4;
+}
+.tmpl-preview {
+    font-size: .81rem; color: var(--t2); line-height: 1.6;
+    background: var(--ink-50); border-radius: 8px; padding: 10px 12px;
+    max-height: 108px; overflow: hidden; position: relative;
+}
+.tmpl-preview-fade {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 32px;
+    background: linear-gradient(transparent, var(--ink-50));
+}
+
+/* Variables section */
+.var-group-title { font-size: .76rem; font-weight: 700; color: var(--t2); }
+.var-row { display: flex; align-items: center; gap: 10px; }
+.var-label { font-size: .8rem; color: var(--t2); min-width: 160px; }
+.var-code {
+    font-size: .78rem; background: var(--ink-50); border: 1px solid var(--border);
+    border-radius: 5px; padding: 2px 8px; color: var(--brand-d); font-family: 'Space Mono', monospace;
+}
+.var-tip {
+    background: var(--yellow-l); border: 1px solid #fde68a;
+    border-radius: 9px; padding: 10px 14px;
+    font-size: .8rem; color: var(--yellow-txt);
+}
+.var-tip code { background: rgba(217,119,6,.12); border: none; color: inherit; font-weight: 600; padding: 1px 5px; border-radius: 4px; }
+</style>
+{% endblock %}

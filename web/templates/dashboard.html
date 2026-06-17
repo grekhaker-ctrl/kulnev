@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}Дашборд{% endblock %}
+{% block topbar_actions %}
+<div class="d-flex align-items-center gap-2">
+    <span class="pulse-dot"></span>
+    <span class="text-muted" style="font-size:.76rem;font-weight:500">Система активна</span>
+</div>
+<a href="{{ url_for('auto_search') }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-robot"></i> Найти компании
+</a>
+<button class="btn btn-outline-secondary btn-sm" id="genKpBtn">
+    <i class="bi bi-magic"></i> Создать КП
+</button>
+{% endblock %}
+
+{% block content %}
+
+<!-- Hero Banner -->
+<div class="hero-banner mb-4">
+    <div class="hero-inner">
+        <div class="hero-glow g1"></div>
+        <div class="hero-glow g2"></div>
+        <div class="hero-glow g3"></div>
+        <div class="hero-content">
+            <div class="hero-badge"><i class="bi bi-lightning-charge-fill"></i> CRM активен</div>
+            <h2 class="hero-title">Добро пожаловать в <span class="text-gradient">ТехноРестарт</span></h2>
+            <p class="hero-sub">Управляйте клиентской базой, запускайте рассылки и отслеживайте результаты</p>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Stat Cards -->
+<div class="row g-3 mb-4 stagger">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card s-blue card-hover">
+            <div class="stat-icon s-blue"><i class="bi bi-buildings-fill"></i></div>
+            <div class="stat-info">
+                <h3 class="counter">{{ total }}</h3>
+                <p>Компаний в базе</p>
+                {% if total > 0 %}
+                <div class="stat-badge blue mt-2">+{{ total }} всего</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card s-green card-hover">
+            <div class="stat-icon s-green"><i class="bi bi-envelope-check-fill"></i></div>
+            <div class="stat-info">
+                <h3 class="counter">{{ with_email }}</h3>
+                <p>С email-адресом</p>
+                {% if total > 0 %}
+                <div class="stat-badge green mt-2">{{ ((with_email/total*100)|int) if total else 0 }}% охват</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card s-purple card-hover">
+            <div class="stat-icon s-purple"><i class="bi bi-send-fill"></i></div>
+            <div class="stat-info">
+                <h3 class="counter">{{ sent_today }}</h3>
+                <p>Отправлено сегодня</p>
+                <div class="stat-badge purple mt-2">лимит {{ settings.limit_emails_per_day }}/день</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card s-orange card-hover">
+            <div class="stat-icon s-orange"><i class="bi bi-person-x-fill"></i></div>
+            <div class="stat-info">
+                <h3 class="counter">{{ unsubscribed }}</h3>
+                <p>Отписавшихся</p>
+                {% if total > 0 %}
+                <div class="stat-badge orange mt-2">{{ ((unsubscribed/total*100)|int) if total else 0 }}% от базы</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Grid -->
+<div class="row g-3">
+    <!-- Воронка -->
+    <div class="col-lg-5">
+        <div class="card h-100" style="border:none">
+            <div class="card-header">
+                <i class="bi bi-funnel-fill"></i> Воронка рассылки
+                <span class="ms-auto" style="font-size:.72rem;color:var(--t3);font-weight:500">{{ total }} компаний</span>
+            </div>
+            <div class="card-body">
+                {% set statuses = [
+                    ('not_contacted',    'Ожидают отправки',  '#94a3b8', '#f1f5f9', 'hourglass-split'),
+                    ('first_sent',       'Первое письмо',     '#6366f1', '#eef2ff', 'envelope-check'),
+                    ('followup_7_sent',  'Follow-up 7 дней',  '#f59e0b', '#fef3c7', 'clock-history'),
+                    ('followup_30_sent', 'Follow-up 30 дней', '#10b981', '#d1fae5', 'calendar-check'),
+                ] %}
+                {% set total_safe = total if total > 0 else 1 %}
+                {% for key, label, color, bg, icon in statuses %}
+                {% set count = status_counts.get(key, 0) %}
+                {% set pct = ((count / total_safe * 100) | int) %}
+                <div class="funnel-row mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="funnel-dot" style="background:{{ color }}"></div>
+                            <span style="font-size:.82rem;font-weight:600;color:var(--t1)">{{ label }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="funnel-count" style="background:{{ bg }};color:{{ color }}">{{ count }}</span>
+                            <span style="font-size:.72rem;color:var(--t3);font-weight:500;min-width:32px;text-align:right">{{ pct }}%</span>
+                        </div>
+                    </div>
+                    <div class="progress" style="height:7px">
+                        <div class="progress-bar" style="width:{{ pct }}%;background:{{ color }};transition-delay:.{{ loop.index }}s"></div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                {% if total == 0 %}
+                <div class="empty-state py-3">
+                    <div class="empty-icon" style="width:52px;height:52px;font-size:1.3rem"><i class="bi bi-inbox"></i></div>
+                    <h5>База пустая</h5>
+                    <p>Запустите автопоиск чтобы начать</p>
+                    <a href="{{ url_for('auto_search') }}" class="btn btn-primary btn-sm mt-2">
+                        <i class="bi bi-robot"></i> Запустить
+                    </a>
+                </div>
+                {% else %}
+                <!-- Mini donut visual -->
+                <div class="coverage-bar mt-3 pt-3" style="border-top:1px solid var(--border-s)">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span style="font-size:.77rem;font-weight:600;color:var(--t2)">Охват базы</span>
+                        <span style="font-size:.77rem;font-weight:800;color:var(--brand-d)">
+                            {{ (((total - status_counts.get('not_contacted', total)) / total * 100)|int) if total else 0 }}%
+                        </span>
+                    </div>
+                    {% set covered = (((total - status_counts.get('not_contacted', total)) / total * 100)|int) if total else 0 %}
+                    <div class="progress" style="height:10px;border-radius:99px">
+                        <div class="progress-bar" style="width:{{ covered }}%;background:linear-gradient(90deg,#6366f1,#a78bfa)"></div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Быстрые действия -->
+    <div class="col-lg-7">
+        <div class="card h-100" style="border:none">
+            <div class="card-header"><i class="bi bi-lightning-charge-fill"></i> Быстрые действия</div>
+            <div class="card-body d-flex flex-column gap-2">
+
+                <a href="{{ url_for('auto_search') }}" class="action-card ac-purple">
+                    <div class="ac-icon"><i class="bi bi-robot"></i></div>
+                    <div class="ac-body">
+                        <div class="ac-title">Автопоиск компаний</div>
+                        <div class="ac-sub">Найти новые компании в Воронеже с реальными email</div>
+                    </div>
+                    <i class="bi bi-arrow-right ac-arrow"></i>
+                </a>
+
+                <a href="{{ url_for('organizations') }}?status=not_contacted" class="action-card ac-green">
+                    <div class="ac-icon"><i class="bi bi-envelope-plus-fill"></i></div>
+                    <div class="ac-body">
+                        <div class="ac-title">Запустить рассылку</div>
+                        <div class="ac-sub">{{ pending_first if pending_first is defined else status_counts.get('not_contacted', 0) }} компаний ожидают первого письма</div>
+                    </div>
+                    <i class="bi bi-arrow-right ac-arrow"></i>
+                </a>
+
+                <a href="{{ url_for('proposals') }}" class="action-card ac-blue">
+                    <div class="ac-icon"><i class="bi bi-file-earmark-richtext-fill"></i></div>
+                    <div class="ac-body">
+                        <div class="ac-title">Коммерческие предложения</div>
+                        <div class="ac-sub">Персональные КП для клиентов</div>
+                    </div>
+                    <i class="bi bi-arrow-right ac-arrow"></i>
+                </a>
+
+                <div class="row g-2 mt-auto">
+                    <div class="col-6">
+                        <a href="{{ url_for('templates') }}" class="mini-action">
+                            <i class="bi bi-envelope-paper-fill"></i>
+                            <span>Шаблоны писем</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('analytics') }}" class="mini-action">
+                            <i class="bi bi-bar-chart-fill"></i>
+                            <span>Аналитика</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('export_organizations') }}" class="mini-action">
+                            <i class="bi bi-download"></i>
+                            <span>Экспорт CSV</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a href="{{ url_for('logs') }}" class="mini-action">
+                            <i class="bi bi-receipt-cutoff"></i>
+                            <span>Логи отправки</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('genKpBtn').addEventListener('click', function() {
+    if (!confirm('Создать КП для всех компаний с email (у которых ещё нет КП)?')) return;
+    this.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Создаём...';
+    this.disabled = true;
+    const f = document.createElement('form');
+    f.method = 'POST';
+    f.action = '{{ url_for("generate_proposals_bulk") }}';
+    document.body.appendChild(f);
+    f.submit();
+});
+</script>
+
+<style>
+/* ── Hero Banner ── */
+.hero-banner {
+    border-radius: 18px; overflow: hidden; position: relative;
+    background: linear-gradient(135deg, #1a1830 0%, #13111f 55%, #1a1227 100%);
+    border: 1px solid rgba(99,102,241,.18);
+    box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 8px 32px rgba(99,102,241,.12);
+}
+.hero-inner { position:relative; padding:26px 30px; z-index:2; }
+.hero-glow  { position:absolute; border-radius:50%; pointer-events:none; }
+.g1 { width:480px;height:480px;background:radial-gradient(circle,rgba(99,102,241,.2) 0%,transparent 65%);top:-180px;right:-60px; }
+.g2 { width:320px;height:320px;background:radial-gradient(circle,rgba(139,92,246,.15) 0%,transparent 65%);bottom:-120px;left:60px; }
+.g3 { width:220px;height:220px;background:radial-gradient(circle,rgba(236,72,153,.1) 0%,transparent 65%);top:-60px;right:200px; }
+
+.hero-badge {
+    display:inline-flex; align-items:center; gap:5px;
+    background:rgba(99,102,241,.18); border:1px solid rgba(99,102,241,.3);
+    color:#a5b4fc; font-size:.68rem; font-weight:700; padding:3px 11px; border-radius:50px;
+    margin-bottom:10px; letter-spacing:.06em;
+}
+.hero-badge i { font-size:.7rem; }
+.hero-title { font-size:1.4rem; font-weight:700; color:#fff; letter-spacing:-.35px; margin-bottom:5px; }
+.hero-sub   { font-size:.8rem; color:rgba(255,255,255,.38); margin:0; max-width:480px; }
+
+/* ── Funnel ── */
+.funnel-dot   { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.funnel-count {
+    font-size:.68rem; font-weight:700; padding:2px 7px; border-radius:5px;
+    font-variant-numeric:tabular-nums;
+    /* light-theme: use inline styles as-is — they're already correct colours */
+}
+
+/* ── Action Cards ── */
+.action-card {
+    display:flex; align-items:center; gap:13px;
+    padding:13px 15px; border-radius:12px; text-decoration:none;
+    border:1px solid var(--border);
+    background:var(--surface);
+    box-shadow:var(--sh1);
+    transition: border-color .15s, box-shadow .18s, transform .18s;
+}
+.action-card:hover {
+    border-color:var(--border-h); box-shadow:var(--sh2);
+    transform:translateX(3px); text-decoration:none;
+}
+.action-card:hover .ac-arrow { transform:translateX(3px); opacity:.7; }
+
+.ac-purple .ac-icon { background:linear-gradient(135deg,#818CF8,#6366F1); box-shadow:0 3px 12px rgba(99,102,241,.3); }
+.ac-green  .ac-icon { background:linear-gradient(135deg,#34D399,#059669); box-shadow:0 3px 12px rgba(5,150,105,.28); }
+.ac-blue   .ac-icon { background:linear-gradient(135deg,#60A5FA,#2563EB); box-shadow:0 3px 12px rgba(37,99,235,.28); }
+
+.ac-purple .ac-title { color:var(--brand-d); }
+.ac-green  .ac-title { color:var(--green-txt); }
+.ac-blue   .ac-title { color:var(--blue-txt); }
+.ac-purple .ac-sub, .ac-green .ac-sub, .ac-blue .ac-sub { color:var(--t2); }
+
+.ac-icon  { width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1rem;color:#fff;flex-shrink:0; }
+.ac-body  { flex:1; }
+.ac-title { font-weight:700;font-size:.84rem;margin-bottom:2px; }
+.ac-sub   { font-size:.73rem; }
+.ac-arrow { color:var(--t3);font-size:.82rem;opacity:.35;transition:all .18s;flex-shrink:0; }
+
+/* ── Mini actions ── */
+.mini-action {
+    display:flex;align-items:center;gap:8px;
+    padding:11px 13px;border-radius:10px;text-decoration:none;
+    background:var(--surface);border:1px solid var(--border);
+    color:var(--t2);font-size:.79rem;font-weight:600;
+    box-shadow:var(--sh0);
+    transition:all .16s cubic-bezier(.34,1.2,.64,1);
+}
+.mini-action:hover {
+    background:var(--brand-pale);border-color:var(--brand-xl);
+    color:var(--brand-d);transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(99,102,241,.12);text-decoration:none;
+}
+.mini-action i { font-size:.88rem; }
+</style>
+{% endblock %}

@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block title %}CRM Воронка — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}CRM Воронка{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('organizations') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-buildings"></i> Все компании
+</a>
+{% if settings.dry_run %}
+<span class="badge" style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:.72rem;padding:5px 10px;border-radius:8px">
+    <i class="bi bi-flask me-1"></i>Тестовый режим
+</span>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<!-- Pipeline summary bar -->
+<div class="crm-summary mb-4">
+    {% set total_all = cnt_new + cnt_sent1 + cnt_fu7 + cnt_fu30 %}
+    {% set total_safe = total_all if total_all > 0 else 1 %}
+    <div class="crm-sum-title">
+        <i class="bi bi-diagram-3-fill"></i> Воронка
+        <span class="crm-sum-total">{{ total_all }} лидов</span>
+    </div>
+    <div class="crm-sum-bar">
+        <div class="crm-sum-seg cseg-new"   style="width:{{ (cnt_new   / total_safe * 100)|int }}%"
+             title="Новые: {{ cnt_new }}"></div>
+        <div class="crm-sum-seg cseg-sent1" style="width:{{ (cnt_sent1 / total_safe * 100)|int }}%"
+             title="Первое письмо: {{ cnt_sent1 }}"></div>
+        <div class="crm-sum-seg cseg-fu7"   style="width:{{ (cnt_fu7   / total_safe * 100)|int }}%"
+             title="Follow-up 7д: {{ cnt_fu7 }}"></div>
+        <div class="crm-sum-seg cseg-fu30"  style="width:{{ (cnt_fu30  / total_safe * 100)|int }}%"
+             title="Follow-up 30д: {{ cnt_fu30 }}"></div>
+    </div>
+    <div class="crm-sum-legend">
+        <span class="csl-item"><span class="csl-dot cseg-new"></span>Новые ({{ cnt_new }})</span>
+        <span class="csl-item"><span class="csl-dot cseg-sent1"></span>1-е письмо ({{ cnt_sent1 }})</span>
+        <span class="csl-item"><span class="csl-dot cseg-fu7"></span>F/U 7д ({{ cnt_fu7 }})</span>
+        <span class="csl-item"><span class="csl-dot cseg-fu30"></span>F/U 30д ({{ cnt_fu30 }})</span>
+    </div>
+</div>
+
+<!-- Kanban columns -->
+<div class="crm-kanban">
+
+    <!-- ── Stage 1: Новые лиды ── -->
+    <div class="crm-col">
+        <div class="crm-col-head crm-ch-new">
+            <div class="crm-ch-icon"><i class="bi bi-hourglass-split"></i></div>
+            <div>
+                <div class="crm-ch-title">Новые лиды</div>
+                <div class="crm-ch-sub">Ожидают первого письма</div>
+            </div>
+            <div class="crm-ch-count">{{ cnt_new }}</div>
+        </div>
+
+        {% if pending_first > 0 %}
+        <form method="POST" action="{{ url_for('send_blast') }}" class="px-3 py-2">
+            <input type="hidden" name="send_type" value="initial">
+            <button type="submit" class="btn btn-sm w-100 crm-send-btn csb-new"
+                    onclick="return confirm('Отправить первое письмо {{ pending_first }} компаниям?')">
+                <i class="bi bi-send-fill me-1"></i>Отправить первое ({{ pending_first }})
+            </button>
+        </form>
+        {% else %}
+        <div class="crm-no-action">
+            <i class="bi bi-check2-circle me-1"></i>Нет готовых к отправке
+        </div>
+        {% endif %}
+
+        <div class="crm-card-list">
+            {% for org in stage_new %}
+            <div class="crm-card">
+                <div class="crm-card-name">{{ org.name }}</div>
+                <div class="crm-card-meta">
+                    {% if org.email %}<span class="crm-email"><i class="bi bi-envelope"></i> {{ org.email }}</span>{% endif %}
+                    {% if org.city %}<span class="crm-city"><i class="bi bi-geo-alt"></i> {{ org.city }}</span>{% endif %}
+                </div>
+                <div class="crm-card-actions">
+                    <a href="{{ url_for('organizations') }}?search={{ org.name }}" class="crm-card-link" title="Открыть в базе">
+                        <i class="bi bi-arrow-up-right-square"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            {% if cnt_new > 25 %}
+            <div class="crm-more-link">
+                <a href="{{ url_for('organizations') }}?status=not_contacted">
+                    Ещё {{ cnt_new - 25 }} компаний <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            {% endif %}
+            {% if cnt_new == 0 %}
+            <div class="crm-empty-col">
+                <i class="bi bi-inbox"></i><br>Нет лидов
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Stage 2: Первое письмо ── -->
+    <div class="crm-col">
+        <div class="crm-col-head crm-ch-sent1">
+            <div class="crm-ch-icon"><i class="bi bi-envelope-check-fill"></i></div>
+            <div>
+                <div class="crm-ch-title">Первое письмо</div>
+                <div class="crm-ch-sub">Отправлено, ждём ответа</div>
+            </div>
+            <div class="crm-ch-count">{{ cnt_sent1 }}</div>
+        </div>
+
+        {% if pending_followup7 > 0 %}
+        <form method="POST" action="{{ url_for('send_blast') }}" class="px-3 py-2">
+            <input type="hidden" name="send_type" value="followup_7">
+            <button type="submit" class="btn btn-sm w-100 crm-send-btn csb-fu7"
+                    onclick="return confirm('Отправить follow-up (7 дней) {{ pending_followup7 }} компаниям?')">
+                <i class="bi bi-send-fill me-1"></i>Follow-up 7д ({{ pending_followup7 }})
+            </button>
+        </form>
+        {% else %}
+        <div class="crm-no-action">
+            <i class="bi bi-clock me-1"></i>Ждём 7 дней после отправки
+        </div>
+        {% endif %}
+
+        <div class="crm-card-list">
+            {% for org in stage_sent1 %}
+            <div class="crm-card">
+                <div class="crm-card-name">{{ org.name }}</div>
+                <div class="crm-card-meta">
+                    {% if org.email %}<span class="crm-email"><i class="bi bi-envelope"></i> {{ org.email }}</span>{% endif %}
+                    {% if org.updated_at %}<span class="crm-date"><i class="bi bi-calendar3"></i> {{ org.updated_at.strftime('%d.%m.%Y') }}</span>{% endif %}
+                </div>
+                <div class="crm-card-actions">
+                    <a href="{{ url_for('organizations') }}?search={{ org.name }}" class="crm-card-link">
+                        <i class="bi bi-arrow-up-right-square"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            {% if cnt_sent1 > 25 %}
+            <div class="crm-more-link">
+                <a href="{{ url_for('organizations') }}?status=first_sent">
+                    Ещё {{ cnt_sent1 - 25 }} компаний <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            {% endif %}
+            {% if cnt_sent1 == 0 %}
+            <div class="crm-empty-col"><i class="bi bi-inbox"></i><br>Нет лидов</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Stage 3: Follow-up 7 дней ── -->
+    <div class="crm-col">
+        <div class="crm-col-head crm-ch-fu7">
+            <div class="crm-ch-icon"><i class="bi bi-clock-history"></i></div>
+            <div>
+                <div class="crm-ch-title">Follow-up 7 дней</div>
+                <div class="crm-ch-sub">Напоминание отправлено</div>
+            </div>
+            <div class="crm-ch-count">{{ cnt_fu7 }}</div>
+        </div>
+
+        {% if pending_followup30 > 0 %}
+        <form method="POST" action="{{ url_for('send_blast') }}" class="px-3 py-2">
+            <input type="hidden" name="send_type" value="followup_30">
+            <button type="submit" class="btn btn-sm w-100 crm-send-btn csb-fu30"
+                    onclick="return confirm('Отправить финальное письмо (30 дней) {{ pending_followup30 }} компаниям?')">
+                <i class="bi bi-send-fill me-1"></i>Финальное ({{ pending_followup30 }})
+            </button>
+        </form>
+        {% else %}
+        <div class="crm-no-action">
+            <i class="bi bi-clock me-1"></i>Ждём 30 дней после 1-го письма
+        </div>
+        {% endif %}
+
+        <div class="crm-card-list">
+            {% for org in stage_fu7 %}
+            <div class="crm-card">
+                <div class="crm-card-name">{{ org.name }}</div>
+                <div class="crm-card-meta">
+                    {% if org.email %}<span class="crm-email"><i class="bi bi-envelope"></i> {{ org.email }}</span>{% endif %}
+                    {% if org.updated_at %}<span class="crm-date"><i class="bi bi-calendar3"></i> {{ org.updated_at.strftime('%d.%m.%Y') }}</span>{% endif %}
+                </div>
+                <div class="crm-card-actions">
+                    <a href="{{ url_for('organizations') }}?search={{ org.name }}" class="crm-card-link">
+                        <i class="bi bi-arrow-up-right-square"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            {% if cnt_fu7 > 25 %}
+            <div class="crm-more-link">
+                <a href="{{ url_for('organizations') }}?status=followup_7_sent">
+                    Ещё {{ cnt_fu7 - 25 }} компаний <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            {% endif %}
+            {% if cnt_fu7 == 0 %}
+            <div class="crm-empty-col"><i class="bi bi-inbox"></i><br>Нет лидов</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ── Stage 4: Финальное ── -->
+    <div class="crm-col">
+        <div class="crm-col-head crm-ch-fu30">
+            <div class="crm-ch-icon"><i class="bi bi-calendar-check-fill"></i></div>
+            <div>
+                <div class="crm-ch-title">Follow-up 30 дней</div>
+                <div class="crm-ch-sub">Финальное письмо отправлено</div>
+            </div>
+            <div class="crm-ch-count">{{ cnt_fu30 }}</div>
+        </div>
+
+        <div class="crm-no-action" style="background:var(--green-l);color:var(--green-txt)">
+            <i class="bi bi-check2-all me-1"></i>Полный цикл завершён
+        </div>
+
+        <div class="crm-card-list">
+            {% for org in stage_fu30 %}
+            <div class="crm-card">
+                <div class="crm-card-name">{{ org.name }}</div>
+                <div class="crm-card-meta">
+                    {% if org.email %}<span class="crm-email"><i class="bi bi-envelope"></i> {{ org.email }}</span>{% endif %}
+                    {% if org.updated_at %}<span class="crm-date"><i class="bi bi-calendar3"></i> {{ org.updated_at.strftime('%d.%m.%Y') }}</span>{% endif %}
+                </div>
+                <div class="crm-card-actions">
+                    <a href="{{ url_for('organizations') }}?search={{ org.name }}" class="crm-card-link">
+                        <i class="bi bi-arrow-up-right-square"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            {% if cnt_fu30 > 25 %}
+            <div class="crm-more-link">
+                <a href="{{ url_for('organizations') }}?status=followup_30_sent">
+                    Ещё {{ cnt_fu30 - 25 }} компаний <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            {% endif %}
+            {% if cnt_fu30 == 0 %}
+            <div class="crm-empty-col"><i class="bi bi-inbox"></i><br>Нет лидов</div>
+            {% endif %}
+        </div>
+    </div>
+
+</div><!-- /crm-kanban -->
+
+{% if dnc_count > 0 %}
+<div class="crm-dnc-bar mt-3">
+    <i class="bi bi-slash-circle me-2"></i>
+    <strong>{{ dnc_count }}</strong> компаний в списке «Не беспокоить»
+    <a href="{{ url_for('organizations') }}?status=do_not_contact" class="ms-3" style="color:var(--t2);font-size:.78rem">
+        Посмотреть <i class="bi bi-arrow-right"></i>
+    </a>
+</div>
+{% endif %}
+
+<style>
+/* ── Summary bar ── */
+.crm-summary {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px 20px; box-shadow: var(--sh1);
+}
+.crm-sum-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .88rem; font-weight: 700; color: var(--t1); margin-bottom: 10px;
+}
+.crm-sum-total {
+    font-size: .75rem; font-weight: 600; color: var(--t3);
+    background: var(--ink-100); border-radius: 20px; padding: 2px 8px; margin-left: 4px;
+}
+.crm-sum-bar {
+    height: 8px; border-radius: 99px; overflow: hidden;
+    background: var(--ink-100); display: flex; gap: 2px; margin-bottom: 10px;
+}
+.crm-sum-seg { border-radius: 99px; transition: width .6s ease; min-width: 3px; }
+.cseg-new   { background: #94a3b8; }
+.cseg-sent1 { background: var(--brand); }
+.cseg-fu7   { background: #f59e0b; }
+.cseg-fu30  { background: #10b981; }
+.crm-sum-legend { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.csl-item { display: flex; align-items: center; gap: 5px; font-size: .74rem; color: var(--t2); }
+.csl-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Kanban layout ── */
+.crm-kanban {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+@media (max-width: 1100px) { .crm-kanban { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px)  { .crm-kanban { grid-template-columns: 1fr; } }
+
+/* ── Column ── */
+.crm-col {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; box-shadow: var(--sh1);
+    display: flex; flex-direction: column;
+}
+
+/* ── Column header ── */
+.crm-col-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px;
+}
+.crm-ch-icon {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: .9rem; color: #fff;
+}
+.crm-ch-new   { background: #f1f5f9; border-bottom: 2px solid #94a3b8; }
+.crm-ch-sent1 { background: var(--brand-pale); border-bottom: 2px solid var(--brand); }
+.crm-ch-fu7   { background: #fffbeb; border-bottom: 2px solid #f59e0b; }
+.crm-ch-fu30  { background: #ecfdf5; border-bottom: 2px solid #10b981; }
+.crm-ch-new   .crm-ch-icon { background: #94a3b8; }
+.crm-ch-sent1 .crm-ch-icon { background: var(--brand); box-shadow: 0 3px 10px rgba(99,102,241,.3); }
+.crm-ch-fu7   .crm-ch-icon { background: #f59e0b; box-shadow: 0 3px 10px rgba(245,158,11,.3); }
+.crm-ch-fu30  .crm-ch-icon { background: #10b981; box-shadow: 0 3px 10px rgba(16,185,129,.3); }
+.crm-ch-title { font-size: .84rem; font-weight: 700; color: var(--t1); }
+.crm-ch-sub   { font-size: .72rem; color: var(--t3); margin-top: 1px; }
+.crm-ch-new   .crm-ch-title { color: #475569; }
+.crm-ch-sent1 .crm-ch-title { color: var(--brand-d); }
+.crm-ch-fu7   .crm-ch-title { color: #92400e; }
+.crm-ch-fu30  .crm-ch-title { color: #065f46; }
+.crm-ch-count {
+    margin-left: auto; font-size: 1.25rem; font-weight: 900;
+    font-family: 'Space Mono', monospace; line-height: 1;
+}
+.crm-ch-new   .crm-ch-count { color: #64748b; }
+.crm-ch-sent1 .crm-ch-count { color: var(--brand-d); }
+.crm-ch-fu7   .crm-ch-count { color: #b45309; }
+.crm-ch-fu30  .crm-ch-count { color: #059669; }
+
+/* ── Send buttons ── */
+.crm-send-btn {
+    font-size: .76rem; font-weight: 700; border: none;
+    padding: 7px; border-radius: 8px; cursor: pointer; transition: all .15s;
+}
+.csb-new  { background: #e2e8f0; color: #475569; }
+.csb-new:hover  { background: #94a3b8; color: #fff; }
+.csb-fu7  { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.csb-fu7:hover  { background: #f59e0b; color: #fff; border-color: #f59e0b; }
+.csb-fu30 { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+.csb-fu30:hover { background: #10b981; color: #fff; border-color: #10b981; }
+
+/* ── No-action note ── */
+.crm-no-action {
+    font-size: .75rem; color: var(--t3); padding: 8px 16px;
+    border-bottom: 1px solid var(--border-s);
+    background: var(--ink-50);
+}
+
+/* ── Card list ── */
+.crm-card-list {
+    overflow-y: auto; max-height: 520px;
+    display: flex; flex-direction: column;
+}
+.crm-card {
+    padding: 10px 14px; border-bottom: 1px solid var(--border-s);
+    display: flex; flex-direction: column; gap: 4px;
+    transition: background .12s;
+}
+.crm-card:hover { background: var(--ink-50); }
+.crm-card:last-child { border-bottom: none; }
+.crm-card-name { font-size: .82rem; font-weight: 600; color: var(--t1); line-height: 1.3; }
+.crm-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.crm-email, .crm-city, .crm-date {
+    font-size: .71rem; color: var(--t3);
+    display: flex; align-items: center; gap: 3px;
+}
+.crm-card-actions { display: flex; justify-content: flex-end; margin-top: 2px; }
+.crm-card-link {
+    font-size: .75rem; color: var(--t3); text-decoration: none;
+    transition: color .12s;
+}
+.crm-card-link:hover { color: var(--brand); }
+
+/* ── More link ── */
+.crm-more-link {
+    padding: 10px 14px; text-align: center;
+    border-top: 1px solid var(--border-s); background: var(--ink-50);
+}
+.crm-more-link a {
+    font-size: .78rem; font-weight: 600; color: var(--brand); text-decoration: none;
+}
+.crm-more-link a:hover { text-decoration: underline; }
+
+/* ── Empty column ── */
+.crm-empty-col {
+    padding: 32px 16px; text-align: center;
+    font-size: .78rem; color: var(--t3); line-height: 2;
+}
+
+/* ── DNC bar ── */
+.crm-dnc-bar {
+    background: var(--ink-50); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 16px;
+    font-size: .8rem; color: var(--t2); display: flex; align-items: center;
+}
+</style>
+{% endblock %}

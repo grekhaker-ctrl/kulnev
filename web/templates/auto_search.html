@@ -1,0 +1,1083 @@
+{% extends "base.html" %}
+{% block title %}Автопоиск компаний — ТехноРестарт CRM{% endblock %}
+{% block topbar_title %}Автопоиск компаний{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('organizations') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-buildings"></i> Все компании
+</a>
+{% endblock %}
+
+{% block content %}
+
+{% if api_warnings %}
+<div class="alert alert-warning d-flex align-items-start gap-2 mb-3" style="border-radius:10px">
+    <i class="bi bi-exclamation-triangle-fill fs-5 mt-1 flex-shrink-0"></i>
+    <div>
+        <strong>API ключи не настроены:</strong>
+        {% for k in api_warnings %}<code class="ms-1">{{ k }}</code>{% endfor %}<br>
+        <span class="small">
+            Поиск работает только через OSM (базовые данные).
+            Для полного поиска добавьте ключи в <code>.env</code>:
+            <a href="https://dev.2gis.ru" target="_blank">2GIS ключ</a> ·
+            <a href="https://developer.tech.yandex.ru" target="_blank">Яндекс ключ</a>
+        </span>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <!-- Левая колонка: форма поиска -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-sliders"></i>Параметры поиска</div>
+            <div class="card-body">
+                <form id="searchForm">
+
+                    <!-- Быстрый выбор отрасли -->
+                    <div class="mb-3">
+                        <label class="form-label">Целевая отрасль</label>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            {% set quick = [
+                                ('bi-briefcase-fill',      '#818cf8', 'Офисы',      'агентство консалтинг бухгалтер юридич'),
+                                ('bi-hospital-fill',       '#f87171', 'Медицина',   'медицина клиника стоматолог'),
+                                ('bi-mortarboard-fill',    '#a78bfa', 'Образование','школа колледж учебный центр'),
+                                ('bi-building-fill',       '#60a5fa', 'Школы',      'школа гимназия лицей мбоу'),
+                                ('bi-bank2',               '#94a3b8', 'Гос.учр.',   'детский сад школа гимназия лицей мбоу мбдоу администрация'),
+                                ('bi-heart-pulse-fill',    '#f87171', 'Больницы',   'больница поликлиника гбу медицинский'),
+                                ('bi-cart-fill',           '#fb923c', 'Торговля',   'магазин торговля супермаркет'),
+                                ('bi-hammer',              '#fbbf24', 'Строит.',    'строительство проектное бюро'),
+                                ('bi-gear-wide-connected', '#94a3b8', 'Произв.',    'завод производство фабрика'),
+                                ('bi-truck',               '#34d399', 'Логистика',  'транспорт логистика склад'),
+                                ('bi-piggy-bank-fill',     '#818cf8', 'Финансы',    'банк финансы страхование'),
+                            ] %}
+                            {% for icon, color, label, kw in quick %}
+                            <button type="button" class="quick-kw qkw-chip" data-kw="{{ kw }}">
+                                <i class="bi {{ icon }}" style="color:{{ color }}"></i> {{ label }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <input type="text" class="form-control" name="keywords"
+                               id="keywordsInput"
+                               placeholder="Введите ключевые слова или выберите отрасль выше">
+                        <div class="form-text">Через пробел или запятую</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">География поиска</label>
+                        {% set init_city = active_city or form.city %}
+                        <div class="d-flex flex-column gap-2">
+                            {% for c in cities_list %}
+                            {% set checked = (init_city == c) or (loop.first and not active_city) %}
+                            <label class="geo-zone d-flex align-items-center gap-2 p-2 rounded {% if checked %}geo-zone-on{% endif %}"
+                                   data-city="{{ c }}" data-region="{{ c }}"
+                                   onclick="pickZone(this)">
+                                <input type="radio" name="search_zone" value="zone_{{ loop.index }}"
+                                       {% if checked %}checked{% endif %}
+                                       style="accent-color:var(--brand)">
+                                <div>
+                                    <div class="fw-semibold" style="font-size:.88rem">
+                                        <i class="bi bi-geo-alt-fill me-1" style="color:var(--brand);font-size:.8rem"></i>{{ c }}
+                                    </div>
+                                    <div class="text-muted" style="font-size:.75rem">Только город {{ c }}</div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                            <label class="geo-zone d-flex align-items-center gap-2 p-2 rounded"
+                                   data-city="{{ settings.target_region }}" data-region="{{ settings.target_region }}"
+                                   onclick="pickZone(this)">
+                                <input type="radio" name="search_zone" value="zone_region"
+                                       style="accent-color:var(--brand)">
+                                <div>
+                                    <div class="fw-semibold" style="font-size:.88rem">
+                                        <i class="bi bi-map-fill me-1" style="color:#34d399;font-size:.8rem"></i>{{ settings.target_region }}
+                                    </div>
+                                    <div class="text-muted" style="font-size:.75rem">
+                                        {% if cities_list | length > 1 %}Все города региона{% else %}Весь регион, включая малые города{% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <input type="hidden" name="city" id="cityInput" value="{{ init_city }}">
+                        <input type="hidden" name="region" id="regionInput" value="{{ init_city }}">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Лимит компаний</label>
+                        <select class="form-select" name="limit">
+                            <option value="20">20</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+                            <option value="200">200</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="generate_kp"
+                                   value="1" id="genKp">
+                            <label class="form-check-label" for="genKp" style="font-size:.88rem">
+                                <i class="bi bi-magic text-primary"></i>
+                                <strong>Сразу создать КП</strong> для найденных
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="submitBtn">
+                        <i class="bi bi-play-circle-fill me-1"></i> Запустить поиск
+                    </button>
+                    <button type="button" class="btn btn-outline-danger w-100 mt-2 d-none" id="stopBtn"
+                            onclick="stopSearch()">
+                        <i class="bi bi-stop-circle me-1"></i> Остановить
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Как работает -->
+        <div class="card mt-3">
+            <div class="card-header"><i class="bi bi-lightbulb"></i>Как работает</div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush" style="font-size:.85rem">
+                    <div class="list-group-item border-0 px-3 py-2">
+                        <i class="bi bi-1-circle-fill text-primary me-2"></i>
+                        Ищет компании через Яндекс и OSM по ключевым словам
+                    </div>
+                    <div class="list-group-item border-0 px-3 py-2">
+                        <i class="bi bi-2-circle-fill text-primary me-2"></i>
+                        Заходит на сайт каждой компании — ищет email
+                    </div>
+                    <div class="list-group-item border-0 px-3 py-2">
+                        <i class="bi bi-3-circle-fill text-primary me-2"></i>
+                        Сохраняет в раздел «Компании» без дублей
+                    </div>
+                    <div class="list-group-item border-0 px-3 py-2">
+                        <i class="bi bi-4-circle-fill text-success me-2"></i>
+                        Готово — отправляйте письма!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка — живые результаты -->
+    <div class="col-lg-8">
+
+        <!-- Панель ожидания (показывается по умолчанию) -->
+        <div id="idlePanel">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-bullseye"></i> Лучшие сегменты для поиска
+                </div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        {% set segments = [
+                            ('bi-briefcase-fill',      '#6366f1','#eef2ff', 'Офисы и услуги',  'Юристы, бухгалтеры, консалтинг',      'агентство консалтинг бухгалтер юридич нотариус'),
+                            ('bi-hospital-fill',       '#dc2626','#fef2f2', 'Медицина',         'Клиники, стоматологии, лаборатории',   'медицина клиника стоматолог лаборатори'),
+                            ('bi-building-fill',       '#2563eb','#eff6ff', 'Школы и гимназии', 'МБОУ, гимназии, лицеи',               'школа гимназия лицей мбоу'),
+                            ('bi-people-fill',         '#d97706','#fffbeb', 'Детские сады',     'МБДОУ, ДОУ, детские сады',            'детский сад мбдоу дошкольный'),
+                            ('bi-bank2',               '#475569','#f1f5f9', 'Гос. учреждения',  'Администрации, МФЦ, комитеты',        'администрация мфц департамент комитет управление'),
+                            ('bi-heart-pulse-fill',    '#e11d48','#fff1f2', 'Больницы',         'ГБУ, поликлиники, больницы',           'больница поликлиника гбу медицинский центр'),
+                            ('bi-mortarboard-fill',    '#7c3aed','#ede9fe', 'Колледжи и вузы',  'Техникумы, институты, университеты',  'колледж техникум университет институт академия'),
+                            ('bi-shop',                '#ea580c','#fff7ed', 'Торговля',         'Магазины, торговые дома, ритейл',      'магазин торговля супермаркет ритейл'),
+                            ('bi-hammer',              '#ca8a04','#fefce8', 'Строительство',    'Проектные бюро, застройщики',          'строительство проектное бюро застройщик'),
+                            ('bi-gear-wide-connected', '#64748b','#f8fafc', 'Производство',     'Заводы, фабрики, предприятия',         'завод производство фабрика предприятие'),
+                            ('bi-truck',               '#059669','#ecfdf5', 'Логистика',        'Транспорт, склады, доставка',          'транспорт логистика склад доставка'),
+                            ('bi-piggy-bank-fill',     '#4338ca','#eef2ff', 'Финансы',          'Банки, страховые, МФО',                'банк финансы страхование кредит'),
+                        ] %}
+                        {% for icon, color, bg, title, hint, kw in segments %}
+                        <div class="col-6 col-md-3">
+                            <button type="button" class="quick-kw seg-card" data-kw="{{ kw }}">
+                                <div class="seg-icon" style="background:{{ bg }};color:{{ color }}">
+                                    <i class="bi {{ icon }}"></i>
+                                </div>
+                                <div class="seg-title" style="color:{{ color }}">{{ title }}</div>
+                                <div class="seg-hint">{{ hint }}</div>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="alert alert-info mt-3 mb-0 py-2" style="font-size:.85rem">
+                        <i class="bi bi-info-circle me-1"></i>
+                        <strong>Совет:</strong> Нажмите на нужный сегмент — ключевые слова подставятся автоматически.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель поиска — показывается во время работы -->
+        <div id="searchPanel" style="display:none">
+
+            <!-- ═══ THEMED SEARCH ANIMATION CARD ═══ -->
+            <div class="sc-card mb-3">
+
+                <!-- BG decoration -->
+                <div class="sc-bg">
+                    <div class="sc-bg-glow g1"></div>
+                    <div class="sc-bg-glow g2"></div>
+                    <div class="sc-scan-grid"></div>
+                </div>
+
+                <!-- Card header -->
+                <div class="sc-head">
+                    <div class="sc-live-badge">
+                        <div class="sc-live-dot"></div>
+                        <span>АКТИВНЫЙ ПОИСК</span>
+                    </div>
+                    <div class="sc-head-status" id="searchStatusText">Инициализация поиска...</div>
+                </div>
+
+                <div class="sc-inner">
+
+                    <!-- LEFT: Radar scanner -->
+                    <div class="sc-radar-wrap">
+                        <div class="sc-radar">
+                            <!-- Rings -->
+                            <div class="sc-ring sc-ring-1"></div>
+                            <div class="sc-ring sc-ring-2"></div>
+                            <div class="sc-ring sc-ring-3"></div>
+                            <!-- Scan sector (rotating beam) -->
+                            <div class="sc-sector"></div>
+                            <!-- Crosshair lines -->
+                            <div class="sc-cross-h"></div>
+                            <div class="sc-cross-v"></div>
+                            <!-- Blips (detected companies) -->
+                            <div class="sc-blip b1"></div>
+                            <div class="sc-blip b2"></div>
+                            <div class="sc-blip b3"></div>
+                            <div class="sc-blip b4"></div>
+                            <!-- Center wrench -->
+                            <div class="sc-center-icon">
+                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>
+                                </svg>
+                            </div>
+                            <!-- Ping ring that expands outward -->
+                            <div class="sc-ping"></div>
+                        </div>
+                    </div>
+
+                    <!-- CENTER: Pipeline stages -->
+                    <div class="sc-info">
+                        <div class="sc-pipeline">
+                            <div class="sc-step" id="step1">
+                                <div class="sc-step-node"></div>
+                                <div class="sc-step-conn"></div>
+                            </div>
+                            <div class="sc-step" id="step2">
+                                <div class="sc-step-node"></div>
+                                <div class="sc-step-conn"></div>
+                            </div>
+                            <div class="sc-step" id="step3">
+                                <div class="sc-step-node"></div>
+                                <div class="sc-step-conn"></div>
+                            </div>
+                            <div class="sc-step" id="step4">
+                                <div class="sc-step-node"></div>
+                                <div class="sc-step-conn"></div>
+                            </div>
+                            <div class="sc-step last" id="step5">
+                                <div class="sc-step-node"></div>
+                            </div>
+                        </div>
+                        <div class="sc-pipeline-labels">
+                            <span>2ГИС</span>
+                            <span>Яндекс</span>
+                            <span>Yell.ru</span>
+                            <span>OpenStreetMap</span>
+                            <span>Найдено</span>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Counter -->
+                    <div class="sc-counter">
+                        <div class="sc-count-ring"></div>
+                        <div class="sc-count" id="liveCount">0</div>
+                        <div class="sc-count-label">найдено</div>
+                    </div>
+                </div>
+
+                <!-- Bottom progress bar -->
+                <div class="sc-progress">
+                    <div class="sc-progress-fill"></div>
+                </div>
+            </div>
+
+            <!-- Живой список найденных -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-list-check me-1"></i>Найденные компании <span class="badge bg-primary ms-1" id="liveCountBadge">0</span></span>
+                    <span class="text-muted" style="font-size:.78rem">Обновляется в реальном времени</span>
+                </div>
+                <div id="liveList" style="max-height:480px;overflow-y:auto">
+                    <div class="text-center text-muted py-5" id="liveEmpty">
+                        <i class="bi bi-hourglass-split" style="font-size:2rem;opacity:.3"></i>
+                        <div class="mt-2" style="font-size:.88rem">Ищем компании...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Панель результатов — показывается по завершении -->
+        <div id="donePanel" style="display:none">
+
+            <!-- Статистика -->
+            <div class="card mb-3" style="border:2px solid #10b981">
+                <div class="card-header" style="background:#ecfdf5;color:#065f46">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    <strong>Поиск завершён!</strong>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-4">
+                            <div class="text-center p-3" style="background:#f0fdf4;border-radius:12px">
+                                <div class="fw-bold text-success" style="font-size:2rem" id="statFound">0</div>
+                                <div class="text-muted" style="font-size:.82rem">Найдено новых</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center p-3" style="background:#eff6ff;border-radius:12px">
+                                <div class="fw-bold text-primary" style="font-size:2rem" id="statEmail">0</div>
+                                <div class="text-muted" style="font-size:.82rem">С email</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-center p-3" style="background:#faf5ff;border-radius:12px">
+                                <div class="fw-bold text-purple" style="font-size:2rem;color:#7c3aed" id="statKp">—</div>
+                                <div class="text-muted" style="font-size:.82rem">КП создано</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a href="{{ url_for('organizations') }}" class="btn btn-primary">
+                            <i class="bi bi-buildings me-1"></i> Перейти к компаниям
+                        </a>
+                        <button type="button" class="btn btn-outline-secondary" onclick="resetSearch()">
+                            <i class="bi bi-arrow-repeat me-1"></i> Новый поиск
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Список найденных компаний -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-buildings me-1"></i>
+                    Найденные компании
+                    <span class="badge bg-success ms-1" id="doneCountBadge">0</span>
+                </div>
+                <div id="doneList" style="max-height:450px;overflow-y:auto">
+                    <div class="text-center text-muted py-4" id="doneEmpty" style="display:none">
+                        Компании не найдены
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /col-lg-8 -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const form       = document.getElementById('searchForm');
+const submitBtn  = document.getElementById('submitBtn');
+const stopBtn    = document.getElementById('stopBtn');
+let pollTimer    = null;
+let currentJobId = null;
+
+// ─── Запуск поиска ──────────────────────────────────────────────────────────
+form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    if (submitBtn.disabled) return;
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="btn-scan-anim"><span class="btn-radar"></span>Запускаем...</span>';
+    stopBtn.classList.remove('d-none');
+
+    const formData = new FormData(form);
+    try {
+        const resp = await fetch('{{ url_for("auto_search_start") }}', {
+            method: 'POST',
+            body: formData,
+        });
+        const data = await resp.json();
+        if (data.job_id) {
+            currentJobId = data.job_id;
+            startPolling(data.job_id);
+        } else {
+            throw new Error('Нет job_id в ответе');
+        }
+    } catch (err) {
+        alert('Ошибка запуска: ' + err.message);
+        resetBtns();
+    }
+});
+
+// ─── Полинг статуса ─────────────────────────────────────────────────────────
+function startPolling(jobId) {
+    // Persist job so base.html indicator & other pages know it's running
+    if (window.registerSearchJob) window.registerSearchJob(jobId);
+
+    // Показываем панель поиска
+    document.getElementById('idlePanel').style.display = 'none';
+    document.getElementById('donePanel').style.display = 'none';
+    document.getElementById('searchPanel').style.display = '';
+    document.getElementById('liveList').innerHTML =
+        '<div class="text-center text-muted py-5" id="liveEmpty">' +
+        '<i class="bi bi-hourglass-split" style="font-size:2rem;opacity:.3"></i>' +
+        '<div class="mt-2" style="font-size:.88rem">Ищем компании...</div></div>';
+    document.getElementById('liveCount').textContent = '0';
+    document.getElementById('liveCountBadge').textContent = '0';
+
+    // Reset steps
+    ['step1','step2','step3','step4'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.classList.remove('active','done'); }
+    });
+    // Animate steps with timed progression
+    const stepSeq = ['step1','step2','step3','step4'];
+    const stepDelay = [300, 3000, 7000, 12000];
+    stepSeq.forEach((id, i) => {
+        setTimeout(() => {
+            if (i > 0) {
+                const prev = document.getElementById(stepSeq[i-1]);
+                if (prev) { prev.classList.remove('active'); prev.classList.add('done'); }
+            }
+            const el = document.getElementById(id);
+            if (el) el.classList.add('active');
+        }, stepDelay[i]);
+    });
+
+    let prevCount = 0;
+    const knownIds = new Set();
+
+    pollTimer = setInterval(async () => {
+        try {
+            const resp = await fetch('{{ url_for("auto_search_status", job_id="JOB_ID") }}'.replace('JOB_ID', jobId));
+            const job = await resp.json();
+
+            if (job.status === 'not_found') {
+                clearInterval(pollTimer);
+                showError('Задача не найдена — сервер был перезапущен?');
+                return;
+            }
+
+            // Обновляем счётчик
+            const cnt = job.found || 0;
+            const cntEl = document.getElementById('liveCount');
+            cntEl.textContent = cnt;
+            document.getElementById('liveCountBadge').textContent = cnt;
+            if (window.updateSearchCount) window.updateSearchCount(cnt);
+            // Bump animation on new finds
+            if (cnt > prevCount) {
+                cntEl.classList.remove('bump');
+                void cntEl.offsetWidth; // reflow
+                cntEl.classList.add('bump');
+                setTimeout(() => cntEl.classList.remove('bump'), 350);
+                prevCount = cnt;
+            }
+
+            // Добавляем новые компании в список
+            if (job.results && job.results.length > 0) {
+                job.results.forEach(org => {
+                    if (!knownIds.has(org.id)) {
+                        knownIds.add(org.id);
+                        appendToLiveList(org);
+                    }
+                });
+            }
+
+            if (job.status === 'done') {
+                clearInterval(pollTimer);
+                // Mark all steps done
+                ['step1','step2','step3','step4'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) { el.classList.remove('active'); el.classList.add('done'); }
+                });
+                showDone(job);
+            } else if (job.status === 'error') {
+                clearInterval(pollTimer);
+                showError(job.error || 'Неизвестная ошибка');
+            }
+        } catch (err) {
+            console.warn('poll error:', err);
+        }
+    }, 2000);
+}
+
+// ─── Добавить строку в живой список ─────────────────────────────────────────
+function appendToLiveList(org) {
+    const list = document.getElementById('liveList');
+    const empty = document.getElementById('liveEmpty');
+    if (empty) empty.remove();
+
+    const isGov  = org.type === 'government';
+    const emailEl = org.email
+        ? `<a href="mailto:${org.email}" class="text-primary text-decoration-none">
+               <i class="bi bi-envelope" style="font-size:.75rem"></i> ${org.email}
+           </a>`
+        : `<span class="text-muted" style="font-size:.78rem">email не найден</span>`;
+    const phoneEl = org.phone
+        ? `<span class="text-muted ms-2" style="font-size:.78rem"><i class="bi bi-telephone"></i> ${org.phone}</span>`
+        : '';
+
+    const row = document.createElement('div');
+    row.className = 'px-3 py-2 border-bottom d-flex align-items-center gap-2 hover-row';
+    row.style.cssText = 'animation:fadeIn .3s ease;';
+    row.innerHTML = `
+        <div class="flex-fill min-w-0">
+            <div class="fw-semibold text-truncate" style="font-size:.88rem">
+                ${isGov ? '<span class="badge bg-secondary me-1" style="font-size:.6rem;vertical-align:middle">🏛</span>' : ''}
+                ${escHtml(org.name)}
+            </div>
+            <div class="d-flex align-items-center flex-wrap gap-1" style="font-size:.8rem">
+                ${emailEl}${phoneEl}
+            </div>
+        </div>
+        <div class="text-muted text-end" style="font-size:.75rem;white-space:nowrap;min-width:70px">
+            ${escHtml(org.city)}
+        </div>
+    `;
+    list.appendChild(row);
+    list.scrollTop = list.scrollHeight;
+}
+
+// ─── Показать результаты ─────────────────────────────────────────────────────
+function showDone(job) {
+    if (window.clearSearchJob) window.clearSearchJob();
+    document.getElementById('searchPanel').style.display = 'none';
+    document.getElementById('donePanel').style.display  = '';
+
+    const withEmail = (job.results || []).filter(o => o.email).length;
+    document.getElementById('statFound').textContent = job.found || 0;
+    document.getElementById('statEmail').textContent = withEmail;
+    if (job.proposals_created != null) {
+        document.getElementById('statKp').textContent = job.proposals_created;
+    }
+    document.getElementById('doneCountBadge').textContent = job.found || 0;
+
+    const doneList = document.getElementById('doneList');
+    doneList.innerHTML = '';
+    if (!job.results || job.results.length === 0) {
+        document.getElementById('doneEmpty').style.display = '';
+    } else {
+        (job.results || []).forEach(org => appendToDoneList(org));
+    }
+
+    resetBtns();
+    stopBtn.classList.add('d-none');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function appendToDoneList(org) {
+    const list = document.getElementById('doneList');
+    const isGov  = org.type === 'government';
+    const emailEl = org.email
+        ? `<a href="mailto:${org.email}" class="text-primary text-decoration-none">
+               <i class="bi bi-envelope" style="font-size:.75rem"></i> ${org.email}
+           </a>`
+        : `<span class="text-muted" style="font-size:.78rem">email не найден</span>`;
+
+    const row = document.createElement('div');
+    row.className = 'px-3 py-2 border-bottom d-flex align-items-center gap-2';
+    row.innerHTML = `
+        <div class="flex-fill min-w-0">
+            <div class="fw-semibold text-truncate" style="font-size:.88rem">
+                ${isGov ? '<span class="badge bg-secondary me-1" style="font-size:.6rem;vertical-align:middle">🏛</span>' : ''}
+                ${escHtml(org.name)}
+            </div>
+            <div style="font-size:.8rem">${emailEl}</div>
+        </div>
+        <div class="text-muted" style="font-size:.75rem;white-space:nowrap;min-width:70px">${escHtml(org.city)}</div>
+    `;
+    list.appendChild(row);
+}
+
+// ─── Ошибка ───────────────────────────────────────────────────────────────────
+function showError(msg) {
+    if (window.clearSearchJob) window.clearSearchJob();
+    document.getElementById('searchPanel').style.display = 'none';
+    document.getElementById('idlePanel').style.display   = '';
+    alert('Ошибка поиска: ' + msg);
+    resetBtns();
+    stopBtn.classList.add('d-none');
+}
+
+// ─── Остановить и сброс ───────────────────────────────────────────────────────
+function stopSearch() {
+    if (pollTimer) clearInterval(pollTimer);
+    currentJobId = null;
+    if (window.clearSearchJob) window.clearSearchJob();
+    document.getElementById('searchPanel').style.display = 'none';
+    document.getElementById('idlePanel').style.display   = '';
+    resetBtns();
+    stopBtn.classList.add('d-none');
+}
+
+function resetSearch() {
+    document.getElementById('donePanel').style.display   = 'none';
+    document.getElementById('idlePanel').style.display   = '';
+    stopBtn.classList.add('d-none');
+}
+
+function resetBtns() {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i class="bi bi-play-circle-fill me-1"></i> Запустить поиск';
+}
+
+// ─── Хелперы ─────────────────────────────────────────────────────────────────
+function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function pickZone(label) {
+    document.querySelectorAll('.geo-zone').forEach(el => el.classList.remove('geo-zone-on'));
+    label.classList.add('geo-zone-on');
+    const radio = label.querySelector('input[type=radio]');
+    if (radio) radio.checked = true;
+    document.getElementById('cityInput').value   = label.dataset.city;
+    document.getElementById('regionInput').value = label.dataset.region;
+}
+
+// Инициализация
+(function() {
+    // Синхронизируем скрытые инпуты с выбранной зоной
+    const checked = document.querySelector('.geo-zone-on');
+    if (checked) {
+        document.getElementById('cityInput').value   = checked.dataset.city;
+        document.getElementById('regionInput').value = checked.dataset.region;
+    }
+    document.querySelectorAll('.quick-kw').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const input = document.getElementById('keywordsInput');
+            input.value = this.dataset.kw;
+            input.focus();
+            document.querySelectorAll('.quick-kw').forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+        });
+    });
+
+    // Auto-resume if user navigated away while a search was running
+    const _savedJob = sessionStorage.getItem('crm_active_search');
+    if (_savedJob) {
+        try {
+            const _j = JSON.parse(_savedJob);
+            if (_j && _j.jobId) {
+                currentJobId = _j.jobId;
+                startPolling(_j.jobId);
+            }
+        } catch(e) { sessionStorage.removeItem('crm_active_search'); }
+    }
+})();
+</script>
+
+<style>
+@keyframes fadeIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+.hover-row:hover { background:var(--ink-50); }
+
+/* ─── Geo zone radio cards ─── */
+.geo-zone {
+    border: 1.5px solid var(--border); cursor: pointer;
+    transition: border-color .14s, background .14s;
+    background: var(--surface);
+}
+.geo-zone:hover  { border-color: var(--brand-xl); background: var(--brand-pale); }
+.geo-zone-on     { border-color: var(--brand) !important; background: var(--brand-pale) !important; }
+
+/* ─── Quick-kw chips (left panel) ─── */
+.qkw-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 11px; border-radius: 100px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    color: var(--t2); font-size: .76rem; font-weight: 500;
+    cursor: pointer; transition: all .16s cubic-bezier(.34,1.2,.64,1);
+    line-height: 1.4;
+}
+.qkw-chip:hover {
+    border-color: var(--brand-xl); background: var(--brand-pale);
+    color: var(--brand-d); transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(99,102,241,.12);
+}
+.qkw-chip.selected {
+    background: var(--brand-pale); border-color: var(--brand);
+    color: var(--brand-d);
+}
+
+/* ─── Segment cards (right panel) ─── */
+.seg-card {
+    width: 100%; text-align: left;
+    padding: 13px 14px;
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .2s cubic-bezier(.16,1,.3,1);
+}
+.seg-card:hover {
+    border-color: var(--brand-xl); background: var(--brand-pale);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 18px rgba(99,102,241,.12);
+}
+.seg-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .95rem; margin-bottom: 8px; flex-shrink: 0;
+}
+.seg-title { font-size: .81rem; font-weight: 700; margin-bottom: 3px; line-height: 1.2; }
+.seg-hint  { font-size: .7rem; color: var(--t3); line-height: 1.35; }
+
+/* ═══════════════════════════════════════════════
+   SEARCH ANIMATION CARD  v2 — professional
+═══════════════════════════════════════════════ */
+
+.sc-card {
+    position: relative;
+    background: linear-gradient(160deg, #07070e 0%, #0c0b1b 55%, #0e0819 100%);
+    border: 1px solid rgba(99,102,241,.22);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 48px rgba(0,0,0,.6),
+                0 0 0 1px rgba(255,255,255,.03),
+                inset 0 1px 0 rgba(255,255,255,.04);
+}
+
+/* BG decorations */
+.sc-bg { position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0; }
+.sc-bg-glow {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+}
+.sc-bg-glow.g1 {
+    width:300px; height:300px;
+    background: radial-gradient(circle, rgba(99,102,241,.14) 0%, transparent 68%);
+    top:-80px; left:-60px;
+}
+.sc-bg-glow.g2 {
+    width:220px; height:220px;
+    background: radial-gradient(circle, rgba(139,92,246,.09) 0%, transparent 68%);
+    bottom:-60px; right:60px;
+}
+.sc-scan-grid {
+    position: absolute; inset: 0;
+    background-image:
+        linear-gradient(rgba(99,102,241,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,.045) 1px, transparent 1px);
+    background-size: 28px 28px;
+    mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 15%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 90% 90% at 50% 50%, black 15%, transparent 100%);
+}
+
+/* Card header */
+.sc-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 20px;
+    border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.sc-live-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .1em;
+    color: rgba(255,255,255,.38);
+    text-transform: uppercase;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.sc-live-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #6366f1;
+    box-shadow: 0 0 6px rgba(99,102,241,.9);
+    animation: liveDot .95s ease-in-out infinite alternate;
+    flex-shrink: 0;
+}
+@keyframes liveDot {
+    from { transform:scale(.65); opacity:.7; box-shadow:0 0 3px rgba(99,102,241,.5); }
+    to   { transform:scale(1);   opacity:1;  box-shadow:0 0 10px rgba(99,102,241,1); }
+}
+.sc-head-status {
+    font-size: .77rem;
+    color: rgba(165,180,252,.68);
+    font-style: italic;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+/* Main layout */
+.sc-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 22px 16px;
+}
+
+/* ─── RADAR ─── */
+.sc-radar-wrap { flex-shrink: 0; }
+.sc-radar {
+    position: relative;
+    width: 104px; height: 104px;
+}
+
+.sc-ring {
+    position: absolute;
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+}
+.sc-ring-1 { width:104px; height:104px; border:1px solid rgba(99,102,241,.16); }
+.sc-ring-2 { width: 70px; height: 70px; border:1px solid rgba(99,102,241,.26); }
+.sc-ring-3 { width: 36px; height: 36px; border:1px solid rgba(99,102,241,.4); }
+
+.sc-sector {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 0deg,
+        transparent             0deg,
+        rgba(99,102,241,.06)   35deg,
+        rgba(99,102,241,.36)   64deg,
+        rgba(165,180,252,.1)   72deg,
+        transparent            80deg
+    );
+    animation: radarSpin 2.6s linear infinite;
+}
+@keyframes radarSpin { to { transform: rotate(360deg); } }
+
+.sc-cross-h, .sc-cross-v {
+    position: absolute;
+    background: rgba(99,102,241,.1);
+    top: 50%; left: 50%;
+}
+.sc-cross-h { width:100%; height:1px; transform:translate(-50%,-50%); }
+.sc-cross-v { width:1px; height:100%; transform:translate(-50%,-50%); }
+
+.sc-blip {
+    position: absolute;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: #818cf8;
+    box-shadow: 0 0 6px 2px rgba(99,102,241,.65);
+    animation: blipPulse 2.6s ease-in-out infinite;
+}
+.b1 { top:20%; left:68%; animation-delay:.3s; }
+.b2 { top:62%; left:22%; animation-delay:1.0s; }
+.b3 { top:78%; left:68%; animation-delay:1.7s; }
+.b4 { top:24%; left:30%; animation-delay:.8s; }
+@keyframes blipPulse {
+    0%,100% { opacity:0; transform:scale(.3); }
+    45%,55% { opacity:1; transform:scale(1.5); }
+}
+
+.sc-center-icon {
+    position: absolute;
+    top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    width: 18px; height: 18px;
+    color: #818cf8;
+    filter: drop-shadow(0 0 5px rgba(99,102,241,.7));
+    animation: iconFloat 3s ease-in-out infinite;
+}
+.sc-center-icon svg { width:100%; height:100%; display:block; }
+@keyframes iconFloat {
+    0%,100% { filter:drop-shadow(0 0 3px rgba(99,102,241,.55)); }
+    50%     { filter:drop-shadow(0 0 9px rgba(99,102,241,1)); }
+}
+
+.sc-ping {
+    position: absolute; inset:0;
+    border-radius: 50%;
+    border: 1px solid rgba(99,102,241,.5);
+    animation: pingOut 2.6s ease-out infinite;
+}
+@keyframes pingOut {
+    0%  { transform:scale(.35); opacity:.8; }
+    65% { transform:scale(1);   opacity:0; }
+    100%{ transform:scale(1);   opacity:0; }
+}
+
+/* ─── PIPELINE STAGES ─── */
+.sc-info { flex:1; min-width:0; }
+
+.sc-pipeline {
+    display: flex;
+    align-items: center;
+}
+.sc-step {
+    display: flex;
+    align-items: center;
+    flex: 1;
+}
+.sc-step.last { flex: 0; }
+
+.sc-step-node {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(99,102,241,.35);
+    background: rgba(99,102,241,.08);
+    flex-shrink: 0;
+    transition: all .45s cubic-bezier(.16,1,.3,1);
+    position: relative; z-index: 1;
+}
+.sc-step-conn {
+    flex: 1;
+    height: 1.5px;
+    background: rgba(99,102,241,.18);
+    transition: background .45s;
+}
+
+.sc-step.active .sc-step-node {
+    background: #6366f1;
+    border-color: #a5b4fc;
+    box-shadow: 0 0 0 3px rgba(99,102,241,.2), 0 0 12px rgba(99,102,241,.7);
+    animation: nodePulse .95s ease-in-out infinite alternate;
+}
+@keyframes nodePulse {
+    from { box-shadow:0 0 0 2px rgba(99,102,241,.18),0 0 6px rgba(99,102,241,.5); }
+    to   { box-shadow:0 0 0 5px rgba(99,102,241,.1),0 0 16px rgba(99,102,241,.85); }
+}
+.sc-step.done .sc-step-node {
+    background: #059669;
+    border-color: #34d399;
+    box-shadow: 0 0 8px rgba(52,211,153,.45);
+}
+.sc-step.done .sc-step-conn {
+    background: rgba(52,211,153,.28);
+}
+
+.sc-pipeline-labels {
+    display: flex;
+    margin-top: 8px;
+}
+.sc-pipeline-labels span {
+    flex: 1;
+    font-size: .61rem;
+    color: rgba(148,163,184,.36);
+    text-align: center;
+    white-space: nowrap;
+    transition: color .4s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 2px;
+}
+.sc-pipeline-labels span:first-child { text-align:left; padding-left:0; }
+.sc-pipeline-labels span:last-child  { text-align:right; flex:0; padding-right:0; }
+
+/* ─── COUNTER ─── */
+.sc-counter {
+    flex-shrink: 0;
+    text-align: center;
+    position: relative;
+    padding: 4px 4px 4px 22px;
+    border-left: 1px solid rgba(99,102,241,.1);
+    min-width: 72px;
+}
+.sc-count-ring {
+    position: absolute;
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    border: 1px solid rgba(99,102,241,.14);
+    top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    animation: cRingPulse 2s ease-in-out infinite;
+    pointer-events: none;
+}
+@keyframes cRingPulse {
+    0%,100%{ opacity:.5; transform:translate(-50%,-50%) scale(.93); }
+    50%    { opacity:1;  transform:translate(-50%,-50%) scale(1.06); }
+}
+
+.sc-count {
+    position: relative;
+    font-family: 'Space Mono', monospace;
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    min-width: 56px;
+    background: linear-gradient(150deg, #c7d2fe 0%, #a5b4fc 35%, #818cf8 70%, #6366f1 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    letter-spacing: -.02em;
+}
+.sc-count.bump {
+    animation: countBump .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes countBump {
+    0%  { transform:scale(1);    }
+    50% { transform:scale(1.22); }
+    100%{ transform:scale(1);    }
+}
+
+.sc-count-label {
+    font-size: .62rem;
+    color: rgba(148,163,184,.44);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    line-height: 1.3;
+    text-align: center;
+}
+
+/* ─── PROGRESS BAR ─── */
+.sc-progress {
+    position: relative;
+    height: 3px;
+    background: rgba(99,102,241,.08);
+    overflow: hidden;
+}
+.sc-progress-fill {
+    position: absolute;
+    top:0; left:-55%;
+    width: 42%;
+    height: 100%;
+    background: linear-gradient(90deg,
+        transparent,
+        rgba(99,102,241,.5),
+        rgba(165,180,252,.95),
+        rgba(99,102,241,.5),
+        transparent);
+    animation: progSlide 2.1s ease-in-out infinite;
+}
+@keyframes progSlide {
+    0%  { transform:translateX(0); }
+    100%{ transform:translateX(400%); }
+}
+
+/* ─── Submit button scanner style ─── */
+.btn-scan-anim {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.btn-scan-anim .btn-radar {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    position: relative;
+    flex-shrink: 0;
+}
+.btn-scan-anim .btn-radar::after {
+    content: '';
+    position: absolute;
+    top:50%; left:50%;
+    transform-origin: left center;
+    width: 6px; height: 1.5px;
+    background: currentColor;
+    margin-top: -.75px;
+    margin-left: 0;
+    animation: radarSpin .9s linear infinite;
+}
+</style>
+{% endblock %}

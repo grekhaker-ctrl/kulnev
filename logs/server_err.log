@@ -1,0 +1,360 @@
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://172.18.0.1:5000
+Press CTRL+C to quit
+127.0.0.1 - - [09/Jun/2026 15:21:52] "GET / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 15:21:52] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:28:00] "POST /auto_search HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:28:00] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:31:12] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:31:12] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:31:22] "GET /auto_search HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:31:22] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:31:28] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:31:29] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:32:16] "GET /templates HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:32:16] "GET /static/logo.png HTTP/1.1" 304 -
+[2026-06-09 15:32:16,164] ERROR in app: Exception on /organizations/send_blast [POST]
+Traceback (most recent call last):
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor, str_statement, effective_parameters, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: database is locked
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\flask\app.py", line 1455, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\flask\app.py", line 869, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\a.vatykin\Desktop\СервисПлюс\web\app.py", line 74, in decorated_function
+    return f(*args, **kwargs)
+  File "C:\Users\a.vatykin\Desktop\СервисПлюс\web\app.py", line 261, in send_blast
+    result = send_batch(s, send_type)
+  File "C:\Users\a.vatykin\Desktop\СервисПлюс\mailer\smtp_sender.py", line 232, in send_batch
+    if send_email(org, send_type, session):
+       ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a.vatykin\Desktop\СервисПлюс\mailer\smtp_sender.py", line 112, in send_email
+    _update_org_status(org, template_name, session)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\a.vatykin\Desktop\СервисПлюс\mailer\smtp_sender.py", line 199, in _update_org_status
+    session.commit()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\session.py", line 2030, in commit
+    trans.commit(_to_root=True)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "<string>", line 2, in commit
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\session.py", line 1311, in commit
+    self._prepare_impl()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "<string>", line 2, in _prepare_impl
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\state_changes.py", line 137, in _go
+    ret_value = fn(self, *arg, **kw)
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\session.py", line 1286, in _prepare_impl
+    self.session.flush()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\session.py", line 4331, in flush
+    self._flush(objects)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\session.py", line 4466, in _flush
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 121, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\session.py", line 4427, in _flush
+    flush_context.execute()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 466, in execute
+    rec.execute(self)
+    ~~~~~~~~~~~^^^^^^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 642, in execute
+    util.preloaded.orm_persistence.save_obj(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self.mapper,
+        ^^^^^^^^^^^^
+        uow.states_for_mapper_hierarchy(self.mapper, False, False),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        uow,
+        ^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\persistence.py", line 85, in save_obj
+    _emit_update_statements(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        base_mapper,
+        ^^^^^^^^^^^^
+    ...<3 lines>...
+        update,
+        ^^^^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\orm\persistence.py", line 912, in _emit_update_statements
+    c = connection.execute(
+        statement, multiparams, execution_options=execution_options
+    )
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 1419, in execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\sql\elements.py", line 527, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 1641, in _execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<8 lines>...
+        cache_hit=cache_hit,
+    )
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 1846, in _execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 1986, in _exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 2363, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\base.py", line 1967, in _exec_single_context
+    self.dialect.do_execute(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor, str_statement, effective_parameters, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\a.vatykin\AppData\Local\Python\pythoncore-3.14-64\Lib\site-packages\sqlalchemy\engine\default.py", line 952, in do_execute
+    cursor.execute(statement, parameters)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) database is locked
+[SQL: UPDATE organizations SET updated_at=?, status=? WHERE organizations.id = ?]
+[parameters: ('2026-06-09 12:32:10.660762', 'first_sent', 11)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+127.0.0.1 - - [09/Jun/2026 15:32:16] "POST /organizations/send_blast HTTP/1.1" 500 -
+127.0.0.1 - - [09/Jun/2026 15:33:15] "GET /dashboard HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:33:15] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:33:24] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:33:24] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:33:34] "GET /auto_search HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:33:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:33:47] "GET /proposals HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:33:47] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:33:55] "GET /templates HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:33:55] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:34:07] "GET /analytics HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:34:07] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:34:16] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:34:16] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:37:29] "GET /dashboard HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:37:29] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:38:50] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:38:50] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:38:52] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:38:52] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:09] "GET /organizations?city=&region=&industry_id=12&status=&search= HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:09] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:12] "GET /organizations?city=&region=&industry_id=8&status=&search= HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:12] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:14] "GET /organizations?city=&region=&industry_id=10&status=&search= HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:14] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:17] "GET /organizations?city=&region=&industry_id=15&status=&search= HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:18] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:19] "GET /organizations?city=&region=&industry_id=1&status=&search= HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:20] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:23] "GET /organizations?city=&region=&industry_id=4&status=&search= HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:23] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:39:24] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:39:24] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:40:36] "GET / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 15:40:36] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:44:28] "POST /auto_search HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:47:50] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:47:50] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 15:54:21] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 15:54:21] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:06:48] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:06:48] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:15:53] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:15:53] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:41] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:41] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:43] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:43] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:44] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:44] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:44] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:44] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:44] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:44] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:45] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:46] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:47] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:48] "GET /dashboard HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:48] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:49] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:49] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:50] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:50] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:50] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:50] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:55] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:55] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:55] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:56] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:56] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:56] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:25:58] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:25:58] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:30:45] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:30:45] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:32:22] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:32:22] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:32:28] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:32:28] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:39:43] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:39:43] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:41:51] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:41:51] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:45:20] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:45:20] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:46:32] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:46:32] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:46:34] "GET /organizations HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:46:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:46:42] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:46:42] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 16:47:56] "POST /organizations/send_blast HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 16:51:32] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 16:51:32] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:26] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:26] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:30] "GET /analytics HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:30] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:30] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:30] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:32] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:32] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:32] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:32] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:33] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:33] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:34] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:09:36] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:09:36] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:20:11] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:20:11] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:24:55] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:24:55] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:24:56] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:24:56] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:24:56] "GET /logs HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:24:56] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:24:59] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:24:59] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:27:03] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:27:04] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:30:55] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:30:55] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:33:10] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:33:10] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:34:37] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:34:37] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:35:28] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:28] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:29] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:29] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:29] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:30] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:30] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:30] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:31] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:31] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:31] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:32] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:32] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:32] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:33] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:33] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:33] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:34] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:34] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:34] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:34] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:35] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:35:35] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:35:35] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:35] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:35] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:36] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:35:36] "HEAD / HTTP/1.1" 302 -
+127.0.0.1 - - [09/Jun/2026 17:40:39] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:40:39] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [09/Jun/2026 17:50:30] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Jun/2026 17:50:30] "GET /static/logo.png HTTP/1.1" 304 -
+127.0.0.1 - - [10/Jun/2026 11:45:53] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [10/Jun/2026 11:45:53] "GET /static/logo.png HTTP/1.1" 304 -

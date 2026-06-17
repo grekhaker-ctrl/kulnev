@@ -1,0 +1,17 @@
+Flask==3.0.0
+Werkzeug==3.0.1
+Jinja2==3.1.6
+itsdangerous==2.2.0
+click==8.3.3
+MarkupSafe==3.0.3
+SQLAlchemy==2.0.49
+greenlet==3.5.0
+python-dotenv==1.0.0
+requests==2.31.0
+beautifulsoup4==4.12.2
+soupsieve==2.8.3
+lxml
+charset-normalizer==3.4.7
+certifi==2026.4.22
+idna==3.13
+urllib3==2.6.3
